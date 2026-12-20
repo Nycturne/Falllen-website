@@ -15,7 +15,7 @@ export default async function RulesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHero eyebrow="Code of Conduct" title="Clan Rules" description="Official rules enforced across the FALLEN Discord server and competitive events by Creativethefallen." />
+      <PageHero eyebrow="Code of Conduct" title="Clan Rules" description="Official rules enforced across The Fallens Discord server and competitive events by Creativethefallen." />
       <div className="space-y-4">
         {cfg.rules.map((rule, idx) => (
           <Panel key={rule.id} className="flex items-start gap-4">

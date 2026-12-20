@@ -23,7 +23,7 @@ class UtilitiesCog(commands.Cog):
 
     @app_commands.command(name="help", description="List Creativethefallen slash commands")
     async def help_cmd(self, interaction: discord.Interaction) -> None:
-        embed = fallen_embed("Creativethefallen Commands", "FALLEN official Discord bot commands:")
+        embed = fallen_embed("Creativethefallen Commands", "The Fallens official Discord bot commands:")
         embed.add_field(
             name="Clan Info",
             value="`/claninfo` `/clanstats` `/rules` `/leader` `/staff` `/members` `/rank` `/socials` `/announcements` `/apply`",
@@ -64,7 +64,7 @@ class UtilitiesCog(commands.Cog):
             embed.add_field(name="Joined", value=target.joined_at.strftime("%Y-%m-%d"), inline=True)
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="serverinfo", description="Display FALLEN Discord server information")
+    @app_commands.command(name="serverinfo", description="Display The Fallens Discord server information")
     async def serverinfo(self, interaction: discord.Interaction) -> None:
         g = interaction.guild
         if not g:
@@ -95,7 +95,7 @@ class UtilitiesCog(commands.Cog):
         await msg.add_reaction("👍")
         await msg.add_reaction("👎")
 
-    @app_commands.command(name="suggest", description="Submit a suggestion for FALLEN")
+    @app_commands.command(name="suggest", description="Submit a suggestion for The Fallens")
     async def suggest(self, interaction: discord.Interaction, suggestion: str) -> None:
         self.repo.log_activity(
             event_type="system",
@@ -167,7 +167,7 @@ class UtilitiesCog(commands.Cog):
             )
         await interaction.response.send_message("Announcement published and synced with the website.", ephemeral=True)
 
-    @app_commands.command(name="embed", description="Send a custom FALLEN branded embed (Bot Owner only)")
+    @app_commands.command(name="embed", description="Send a custom The Fallens branded embed (Bot Owner only)")
     @bot_owner_only()
     async def embed_cmd(self, interaction: discord.Interaction, title: str, description: str) -> None:
         if isinstance(interaction.channel, discord.TextChannel):

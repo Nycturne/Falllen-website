@@ -69,8 +69,8 @@ export function Sidebar({
         <Link href="/" className="flex items-center gap-3" onClick={onClose}>
           <FallenCrest className="h-8 w-8 text-crimson" />
           <div>
-            <span className="block font-display text-lg font-bold tracking-[0.26em] text-white">
-              FALLEN
+            <span className="block whitespace-nowrap font-display text-sm font-bold tracking-[0.16em] text-white">
+              THE FALLENS
             </span>
             <span className="block font-tactical text-[10px] uppercase tracking-[0.24em] text-zinc-500">
               Clan Ecosystem
@@ -138,7 +138,7 @@ export function Sidebar({
               Creativethefallen
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-zinc-500">Protecting FALLEN • Shared Firebase Core</p>
+          <p className="mt-1 text-[11px] text-zinc-500">Protecting The Fallens • Shared Firebase Core</p>
         </div>
       </div>
     </div>

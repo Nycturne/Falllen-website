@@ -53,7 +53,7 @@ export function PublicLanding({ data }: { data: PublicLandingData }) {
           <Link href="/" className="flex items-center gap-3">
             <FallenCrest className="h-8 w-8 text-crimson" />
             <div>
-              <span className="block font-display text-lg font-bold tracking-[0.26em] text-white">{data.clanName}</span>
+              <span className="block whitespace-nowrap font-display text-base font-bold tracking-[0.18em] text-white">{data.clanName}</span>
               <span className="hidden font-tactical text-[10px] uppercase tracking-[0.26em] text-zinc-500 sm:block">One Clan. One Legacy.</span>
             </div>
           </Link>
@@ -97,7 +97,7 @@ export function PublicLanding({ data }: { data: PublicLandingData }) {
           </div>
           <p className="font-tactical text-xs font-bold uppercase tracking-[0.42em] text-crimson-bright sm:text-sm">Official Gaming Clan Ecosystem</p>
           <h1
-            className="mt-3 font-display text-6xl font-extrabold tracking-[0.22em] text-transparent sm:text-8xl"
+            className="mt-3 whitespace-nowrap font-display text-4xl font-extrabold uppercase tracking-[0.14em] text-transparent sm:text-7xl sm:tracking-[0.18em]"
             style={{ backgroundImage: "linear-gradient(180deg, #ffffff 0%, #e4e4e7 52%, #71717a 80%, #dc143c 100%)", WebkitBackgroundClip: "text" }}
           >
             {data.clanName}
@@ -115,7 +115,7 @@ export function PublicLanding({ data }: { data: PublicLandingData }) {
               </a>
             ) : (
               <a href="#recruitment" className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-black/50 px-6 py-3.5 font-tactical text-sm font-bold uppercase tracking-[0.18em] text-zinc-100 backdrop-blur transition hover:border-crimson/55 hover:bg-crimson/10">
-                Join FALLEN <ArrowRight className="h-4 w-4 text-crimson-bright" />
+                Join The Fallens <ArrowRight className="h-4 w-4 text-crimson-bright" />
               </a>
             )}
             <button type="button" onClick={replayIntro} className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3.5 font-tactical text-xs font-semibold uppercase tracking-[0.18em] text-zinc-300 transition hover:border-crimson/40 hover:text-white">
@@ -129,7 +129,7 @@ export function PublicLanding({ data }: { data: PublicLandingData }) {
         <div className="mx-auto max-w-6xl">
           <div className="text-center">
             <p className="font-tactical text-xs font-bold uppercase tracking-[0.3em] text-crimson-bright">The Clan</p>
-            <h2 className="mt-2 font-display text-3xl font-bold tracking-wider text-white sm:text-4xl">About FALLEN</h2>
+            <h2 className="mt-2 font-display text-3xl font-bold tracking-wider text-white sm:text-4xl">About The Fallens</h2>
           </div>
           <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
             {[
@@ -299,7 +299,7 @@ export function PublicLanding({ data }: { data: PublicLandingData }) {
           <p className="mt-3 font-tactical text-xs font-bold uppercase tracking-[0.34em] text-crimson-bright">Recruitment Open</p>
           <h2 className="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">Walk Beneath the Crimson Moon</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-zinc-300">
-            Join the FALLEN Discord server and use <code className="rounded bg-black/50 px-1.5 py-0.5 text-rose-200">/apply</code> with <strong>Creativethefallen</strong> to submit your recruitment application. Existing members can log in now to enter the member dashboard.
+            Join The Fallens Discord server and use <code className="rounded bg-black/50 px-1.5 py-0.5 text-rose-200">/apply</code> with <strong>Creativethefallen</strong> to submit your recruitment application. Existing members can log in now to enter the member dashboard.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
             <Link href="/apply" className="inline-flex items-center gap-2 rounded-lg border border-crimson/80 bg-crimson/30 px-6 py-3 font-tactical text-sm font-bold uppercase tracking-[0.18em] text-white hover:bg-crimson/45">
@@ -318,7 +318,7 @@ export function PublicLanding({ data }: { data: PublicLandingData }) {
       </section>
 
       <footer className="border-t border-white/[0.07] bg-black/60 px-5 py-8 text-center">
-        <p className="font-display text-sm tracking-[0.28em] text-zinc-300">{data.clanName} — ONE CLAN. ONE LEGACY.</p>
+        <p className="font-display text-sm uppercase tracking-[0.24em] text-zinc-300">{data.clanName} — ONE CLAN. ONE LEGACY.</p>
         <p className="mt-2 text-xs text-zinc-500">Powered by Firebase Cloud Firestore & Creativethefallen Discord Bot</p>
       </footer>
     </div>

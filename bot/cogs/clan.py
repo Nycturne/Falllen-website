@@ -17,21 +17,21 @@ class ClanCog(commands.Cog):
     def repo(self):
         return self.bot.repo  # type: ignore[attr-defined]
 
-    @app_commands.command(name="claninfo", description="View official FALLEN clan information")
+    @app_commands.command(name="claninfo", description="View official The Fallens clan information")
     async def claninfo(self, interaction: discord.Interaction) -> None:
         cfg = self.repo.get_server_config()
         embed = fallen_embed(
-            f"{cfg.get('clanName', 'FALLEN')} {cfg.get('clanTag', '[FALLEN]')}",
+            f"{cfg.get('clanName', 'The Fallens')} {cfg.get('clanTag', '[FALLENS]')}",
             cfg.get("clanDescription", "One Clan. One Ecosystem."),
         )
         embed.add_field(name="Ranking", value=cfg.get("clanRankingLabel", "Unranked"), inline=True)
         embed.add_field(name="Official Bot", value="Creativethefallen", inline=True)
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="clanstats", description="View live FALLEN clan statistics from Firebase")
+    @app_commands.command(name="clanstats", description="View live The Fallens clan statistics from Firebase")
     async def clanstats(self, interaction: discord.Interaction) -> None:
         s = self.repo.get_clan_stats()
-        embed = fallen_embed("FALLEN Competitive Stats", "Live data from Firebase Cloud Firestore.")
+        embed = fallen_embed("The Fallens Competitive Stats", "Live data from Firebase Cloud Firestore.")
         embed.add_field(name="Total Members", value=str(s["totalMembers"]), inline=True)
         embed.add_field(name="Active", value=str(s["activeMembers"]), inline=True)
         embed.add_field(name="Win Rate", value=f"{s['winRate']:.1f}%", inline=True)
@@ -40,31 +40,31 @@ class ClanCog(commands.Cog):
         embed.add_field(name="Verified Matches", value=str(s["totalMatches"]), inline=True)
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="rules", description="Display FALLEN clan rules")
+    @app_commands.command(name="rules", description="Display The Fallens clan rules")
     async def rules(self, interaction: discord.Interaction) -> None:
         cfg = self.repo.get_server_config()
         rules_list = cfg.get("rules", [])
         if not rules_list:
-            await interaction.response.send_message(embed=fallen_embed("FALLEN Rules", "No rules configured yet."))
+            await interaction.response.send_message(embed=fallen_embed("The Fallens Rules", "No rules configured yet."))
             return
         desc = "\n\n".join(f"**{i + 1}. {r.get('title')}**\n{r.get('description')}" for i, r in enumerate(rules_list))
-        await interaction.response.send_message(embed=fallen_embed("FALLEN Rules", desc[:4000]))
+        await interaction.response.send_message(embed=fallen_embed("The Fallens Rules", desc[:4000]))
 
-    @app_commands.command(name="leader", description="Display the current FALLEN Leader and Founder")
+    @app_commands.command(name="leader", description="Display the current The Fallens Leader and Founder")
     async def leader(self, interaction: discord.Interaction) -> None:
         snaps = self.repo.db.collection("members").where("rankPosition", "<=", 3).stream()
         leaders = [s.to_dict() for s in snaps]
         if not leaders:
-            await interaction.response.send_message(embed=fallen_embed("FALLEN Leadership", "No Founder/Leader records synced yet."))
+            await interaction.response.send_message(embed=fallen_embed("The Fallens Leadership", "No Founder/Leader records synced yet."))
             return
         lines = [f"• **{m.get('rankName')}** — {m.get('displayName', m.get('username'))}" for m in sorted(leaders, key=lambda x: x.get("rankPosition", 99))]
-        await interaction.response.send_message(embed=fallen_embed("FALLEN Leadership", "\n".join(lines)))
+        await interaction.response.send_message(embed=fallen_embed("The Fallens Leadership", "\n".join(lines)))
 
-    @app_commands.command(name="members", description="View FALLEN member count summary")
+    @app_commands.command(name="members", description="View The Fallens member count summary")
     async def members(self, interaction: discord.Interaction) -> None:
         s = self.repo.get_clan_stats()
         await interaction.response.send_message(
-            embed=fallen_embed("FALLEN Roster Summary", f"**Registered:** {s['totalMembers']}\n**Active:** {s['activeMembers']}")
+            embed=fallen_embed("The Fallens Roster Summary", f"**Registered:** {s['totalMembers']}\n**Active:** {s['activeMembers']}")
         )
 
     @app_commands.command(name="rank", description="Check a member's clan rank and competitive stats")
@@ -81,17 +81,17 @@ class ClanCog(commands.Cog):
         embed.add_field(name="Streak", value=f"{rec.get('currentStreak', 0)} (Best: {rec.get('bestStreak', 0)})", inline=True)
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="socials", description="View official FALLEN social links")
+    @app_commands.command(name="socials", description="View official The Fallens social links")
     async def socials(self, interaction: discord.Interaction) -> None:
         cfg = self.repo.get_server_config()
         socials = cfg.get("socials", {})
         if not socials:
-            await interaction.response.send_message(embed=fallen_embed("FALLEN Socials", "No socials configured yet."))
+            await interaction.response.send_message(embed=fallen_embed("The Fallens Socials", "No socials configured yet."))
             return
         lines = [f"• **{k.title()}**: {v}" for k, v in socials.items()]
-        await interaction.response.send_message(embed=fallen_embed("FALLEN Socials", "\n".join(lines)))
+        await interaction.response.send_message(embed=fallen_embed("The Fallens Socials", "\n".join(lines)))
 
-    @app_commands.command(name="announcements", description="Show the latest FALLEN announcements")
+    @app_commands.command(name="announcements", description="Show the latest The Fallens announcements")
     async def announcements(self, interaction: discord.Interaction) -> None:
         items = self.repo.get_announcements(limit=5)
         if not items:

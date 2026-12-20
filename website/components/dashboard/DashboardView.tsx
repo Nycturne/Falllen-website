@@ -80,8 +80,8 @@ export function DashboardView({
             <p className="font-tactical text-xs font-semibold uppercase tracking-[0.3em] text-crimson-bright">
               Crimson Moon Command Portal
             </p>
-            <h1 className="mt-2 font-display text-3xl font-bold tracking-[0.14em] text-white sm:text-4xl">
-              FALLEN
+            <h1 className="mt-2 font-display text-3xl font-bold tracking-[0.12em] text-white sm:text-4xl">
+              THE FALLENS
             </h1>
             <p className="mt-2 max-w-xl text-sm text-zinc-300">
               Live clan telemetry synchronized from Firebase Cloud Firestore and the{" "}
@@ -118,7 +118,7 @@ export function DashboardView({
         <Panel className="xl:col-span-2" accent>
           <SectionHeader
             title="Top 3 Players"
-            subtitle="Highest-ranked FALLEN warriors by competitive points"
+            subtitle="Highest-ranked The Fallens warriors by competitive points"
             action={
               <Link href="/leaderboard" className="font-tactical text-xs font-semibold uppercase tracking-wider text-crimson-bright hover:text-white">
                 Full Leaderboard →
@@ -167,7 +167,7 @@ export function DashboardView({
         </Panel>
 
         <Panel>
-          <SectionHeader title="Quick Actions" subtitle="Navigate core FALLEN systems" />
+          <SectionHeader title="Quick Actions" subtitle="Navigate core The Fallens systems" />
           <div className="grid grid-cols-2 gap-3">
             {[
               { href: "/roster", label: "View Roster", icon: Users },
@@ -254,7 +254,7 @@ export function DashboardView({
         <Panel>
           <SectionHeader
             title="Latest Announcements"
-            subtitle="Official dispatches from FALLEN & Creativethefallen"
+            subtitle="Official dispatches from The Fallens & Creativethefallen"
             action={
               <Link href="/announcements" className="font-tactical text-xs font-semibold uppercase tracking-wider text-crimson-bright hover:text-white">
                 View All →
@@ -299,7 +299,7 @@ export function DashboardView({
               {data.recentMatches.map((m) => (
                 <div key={m.matchId} className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-white/[0.02] px-4 py-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-white">FALLEN vs {m.opponent}</p>
+                    <p className="truncate text-sm font-semibold text-white">The Fallens vs {m.opponent}</p>
                     <p className="text-xs text-zinc-500">{m.matchType} • {formatDate(m.matchDate)}</p>
                   </div>
                   <div className="text-right">

@@ -14,7 +14,7 @@ export default async function RanksPage() {
 
   return (
     <div className="space-y-6">
-      <PageHero eyebrow="Clan Hierarchy" title="FALLEN Ranks" description="Official rank ladder mapped to Discord server roles." />
+      <PageHero eyebrow="Clan Hierarchy" title="The Fallens Ranks" description="Official rank ladder mapped to Discord server roles." />
       <Panel accent className="flex items-start gap-3 p-4 text-xs text-rose-100">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-crimson-bright" />
         <div>

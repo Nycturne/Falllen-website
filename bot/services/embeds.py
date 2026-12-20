@@ -23,5 +23,5 @@ def fallen_embed(
         color=color,
         timestamp=datetime.now(timezone.utc),
     )
-    embed.set_footer(text="FALLEN • Creativethefallen — One Clan. One Ecosystem.")
+    embed.set_footer(text="The Fallens • Creativethefallen — One Clan. One Ecosystem.")
     return embed

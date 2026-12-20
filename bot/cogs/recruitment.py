@@ -17,7 +17,7 @@ class RecruitmentCog(commands.Cog):
     def repo(self):
         return self.bot.repo  # type: ignore[attr-defined]
 
-    @app_commands.command(name="apply", description="Submit a FALLEN clan recruitment application")
+    @app_commands.command(name="apply", description="Submit a clan recruitment application to The Fallens")
     async def apply(
         self,
         interaction: discord.Interaction,
@@ -34,7 +34,7 @@ class RecruitmentCog(commands.Cog):
                 "In-Game Name": ign[:120],
                 "Role / Region": game_role[:120],
                 "Experience": experience[:500],
-                "Why FALLEN": why_join[:500],
+                "Why The Fallens": why_join[:500],
             },
         )
         cfg = self.repo.get_server_config()

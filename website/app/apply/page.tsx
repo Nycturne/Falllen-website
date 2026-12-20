@@ -10,7 +10,7 @@ export default async function ApplyPage() {
     <div>
       <PageHero
         eyebrow="Recruitment"
-        title="Apply to FALLEN"
+        title="Apply to The Fallens"
         description="Submit your clan application directly through the website. The Bot Owner reviews every application inside the Control Center."
       />
       <ApplyFormClient user={session} />

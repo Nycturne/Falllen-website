@@ -50,7 +50,7 @@ export function AppShell({
                 <code className="rounded bg-black/40 px-1 py-0.5 text-amber-100">
                   website/.env.local
                 </code>{" "}
-                yet. No fabricated data is shown — connect your Firebase project to display live FALLEN clan data.
+                yet. No fabricated data is shown — connect your Firebase project to display live The Fallens clan data.
               </span>
             </div>
           </div>
@@ -61,7 +61,7 @@ export function AppShell({
         </main>
 
         <footer className="border-t border-white/[0.06] px-4 py-4 text-center font-tactical text-xs tracking-[0.2em] text-zinc-500 sm:px-6">
-          FALLEN — ONE CLAN. ONE LEGACY. • POWERED BY CREATIVETHEFALLEN
+          THE FALLENS — ONE CLAN. ONE LEGACY. • POWERED BY CREATIVETHEFALLEN
         </footer>
       </div>
     </div>

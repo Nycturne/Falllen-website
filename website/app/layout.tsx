@@ -27,9 +27,9 @@ const rajdhani = Rajdhani({
 });
 
 export const metadata: Metadata = {
-  title: "FALLEN — Official Gaming Clan Portal",
+  title: "The Fallens — Official Gaming Clan Portal",
   description:
-    "FALLEN official gaming clan ecosystem. Competitive roster, leaderboards, match tracking, announcements, and Creativethefallen Discord bot control.",
+    "The Fallens official gaming clan ecosystem. Competitive roster, leaderboards, match tracking, announcements, and Creativethefallen Discord bot control.",
 };
 
 export default async function RootLayout({

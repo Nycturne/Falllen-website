@@ -37,7 +37,7 @@ def load_config() -> BotConfig:
 
     return BotConfig(
         bot_name="Creativethefallen",
-        clan_name=(os.getenv("NEXT_PUBLIC_CLAN_NAME") or "FALLEN").strip(),
+        clan_name=(os.getenv("NEXT_PUBLIC_CLAN_NAME") or "The Fallens").strip(),
         discord_bot_token=(os.getenv("DISCORD_BOT_TOKEN") or "").strip(),
         discord_guild_id=guild_id,
         bot_owner_discord_id=(os.getenv("BOT_OWNER_DISCORD_ID") or "").strip(),

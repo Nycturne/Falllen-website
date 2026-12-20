@@ -60,7 +60,7 @@ export function ApplyFormClient({ user }: { user: SessionUser | null }) {
         <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
         <h2 className="mt-4 font-display text-2xl font-bold text-white">Application Received</h2>
         <p className="mt-2 text-sm text-zinc-300">
-          Your FALLEN application (<code className="rounded bg-black/50 px-1.5 py-0.5 text-rose-200">{submittedId}</code>) is now pending review by FALLEN Leadership (Bot Owner, Founder, Leader, or Co Leader).
+          Your The Fallens application (<code className="rounded bg-black/50 px-1.5 py-0.5 text-rose-200">{submittedId}</code>) is now pending review by The Fallens Leadership (Bot Owner, Founder, Leader, or Co Leader).
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <Link href="/" className="rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2 font-tactical text-xs font-bold uppercase tracking-wider text-zinc-200 hover:border-crimson/50">
@@ -114,8 +114,8 @@ export function ApplyFormClient({ user }: { user: SessionUser | null }) {
           <textarea required rows={3} value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="Share your previous clans, ranks, or tournament experience..." className={inputCls} />
         </div>
         <div>
-          <label className="mb-1 block font-tactical text-xs font-semibold uppercase tracking-wider text-zinc-400">Why do you want to join FALLEN?</label>
-          <textarea required rows={3} value={whyJoin} onChange={(e) => setWhyJoin(e.target.value)} placeholder="Tell us what makes you a great fit for FALLEN..." className={inputCls} />
+          <label className="mb-1 block font-tactical text-xs font-semibold uppercase tracking-wider text-zinc-400">Why do you want to join The Fallens?</label>
+          <textarea required rows={3} value={whyJoin} onChange={(e) => setWhyJoin(e.target.value)} placeholder="Tell us what makes you a great fit for The Fallens..." className={inputCls} />
         </div>
         <button type="submit" disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-crimson/80 bg-crimson/30 px-5 py-3 font-tactical text-sm font-bold uppercase tracking-[0.18em] text-white transition hover:bg-crimson/45 disabled:opacity-50">
           <Send className="h-4 w-4" />

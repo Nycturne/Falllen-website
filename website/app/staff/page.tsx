@@ -19,7 +19,7 @@ export default async function StaffPage() {
 
   return (
     <div className="space-y-6">
-      <PageHero eyebrow="Leadership" title="Clan Staff" description="Official FALLEN clan leadership roster synced from Discord." />
+      <PageHero eyebrow="Leadership" title="Clan Staff" description="Official The Fallens clan leadership roster synced from Discord." />
       <Panel accent className="flex items-start gap-3 p-4 text-xs text-zinc-200">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-crimson-bright" />
         <p>

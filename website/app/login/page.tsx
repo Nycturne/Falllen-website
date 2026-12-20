@@ -12,7 +12,7 @@ const ERROR_MESSAGES: Record<string, string> = {
     "Discord OAuth2 credentials are not configured yet in website/.env.local (DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, SESSION_SECRET).",
   invalid_state: "Your login session expired or failed CSRF verification. Please try again.",
   not_guild_member:
-    "Access restricted: Your Discord account is not a member of the configured FALLEN Discord server.",
+    "Access restricted: Your Discord account is not a member of the configured The Fallens Discord server.",
   session_secret_missing:
     "Server SESSION_SECRET is missing or too short (minimum 32 characters).",
   oauth_failed: "Discord authentication failed. Please confirm your Redirect URI matches the Discord Developer Portal.",
@@ -39,7 +39,7 @@ export default async function LoginPage({
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-crimson/40 bg-crimson/10">
           <FallenCrest className="h-10 w-10 text-crimson" />
         </div>
-        <h1 className="mt-5 font-display text-2xl font-bold tracking-[0.2em] text-white">FALLEN PORTAL</h1>
+        <h1 className="mt-5 font-display text-2xl font-bold tracking-[0.16em] text-white">THE FALLENS PORTAL</h1>
         <p className="mt-2 text-sm text-zinc-400">
           Authenticate securely with Discord to verify clan membership and view your competitive profile.
         </p>

@@ -41,7 +41,7 @@ export default async function ClanInfoPage() {
             <h2 className="font-display text-lg font-bold text-white">Socials & Architecture</h2>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-zinc-400">
-            The FALLEN ecosystem runs on a unified Firebase Cloud Firestore backend bridging this Next.js portal and the Creativethefallen Discord bot. Only the verified Bot Owner holds administrative control.
+            The Fallens ecosystem runs on a unified Firebase Cloud Firestore backend bridging this Next.js portal and the Creativethefallen Discord bot. Only the verified Bot Owner holds administrative control.
           </p>
           {socials.length > 0 ? (
             <ul className="mt-4 space-y-2 text-sm">

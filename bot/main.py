@@ -80,7 +80,7 @@ class CreativeTheFallenBot(commands.Bot):
         log.info("Creativethefallen online as %s (ID=%s)", self.user, self.user.id if self.user else "?")
         await self.change_presence(
             status=discord.Status.online,
-            activity=discord.Activity(type=discord.ActivityType.watching, name="Protecting FALLEN"),
+            activity=discord.Activity(type=discord.ActivityType.watching, name="Protecting The Fallens"),
         )
         self._push_heartbeat()
 
@@ -118,7 +118,7 @@ class CreativeTheFallenBot(commands.Bot):
                 {
                     "botName": self.config.bot_name,
                     "online": True,
-                    "statusText": "Protecting FALLEN",
+                    "statusText": "Protecting The Fallens",
                     "uptimeSeconds": int(time.monotonic() - self.started_at),
                     "latencyMs": round(self.latency * 1000) if self.latency else 0,
                     "guildCount": len(self.guilds),

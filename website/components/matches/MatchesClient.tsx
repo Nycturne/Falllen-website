@@ -57,7 +57,7 @@ export function MatchesClient({ matches }: { matches: MatchRecord[] }) {
                     <span className="rounded border border-white/10 bg-white/[0.03] px-2 py-0.5 font-tactical text-[11px] uppercase text-zinc-300">{m.matchType}</span>
                     <span className="rounded border border-white/10 px-2 py-0.5 font-tactical text-[10px] uppercase text-zinc-400">{m.verificationStatus}</span>
                   </div>
-                  <h3 className="mt-2 font-display text-lg font-semibold text-white">FALLEN vs {m.opponent}</h3>
+                  <h3 className="mt-2 font-display text-lg font-semibold text-white">The Fallens vs {m.opponent}</h3>
                   <p className="mt-0.5 text-xs text-zinc-500">{formatDate(m.matchDate)} • ID: <span className="font-mono">{m.matchId}</span></p>
                 </div>
                 <div className="text-right">

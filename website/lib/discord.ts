@@ -128,7 +128,7 @@ export async function postAnnouncementToDiscordChannel(input: {
             title: `[${input.category}] ${input.title}`.slice(0, 256),
             description: input.description.slice(0, 4096),
             color: 0xdc143c,
-            footer: { text: `FALLEN • Published by ${input.authorName}` },
+            footer: { text: `The Fallens • Published by ${input.authorName}` },
             timestamp: new Date().toISOString(),
           },
         ],

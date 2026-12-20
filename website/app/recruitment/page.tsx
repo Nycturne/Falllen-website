@@ -53,7 +53,7 @@ export default async function RecruitmentReviewPage() {
       <PageHero
         eyebrow="Leadership Access"
         title="Recruitment Review"
-        description="Accept or deny FALLEN clan applications. Changes update the website roster manually without altering Discord roles."
+        description="Accept or deny The Fallens clan applications. Changes update the website roster manually without altering Discord roles."
       />
       <LeadershipRecruitmentClient
         initialApplications={applications}

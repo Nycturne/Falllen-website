@@ -80,7 +80,7 @@ class MembersCog(commands.Cog):
         self.sync_single_member(member)
         self.repo.log_activity(
             event_type="member_join",
-            summary=f"{member.display_name} joined the FALLEN Discord server.",
+            summary=f"{member.display_name} joined The Fallens Discord server.",
             target_id=str(member.id),
         )
 
@@ -91,10 +91,10 @@ class MembersCog(commands.Cog):
         if welcome_ch_id and str(welcome_ch_id).isdigit():
             ch = member.guild.get_channel(int(welcome_ch_id))
             if isinstance(ch, discord.TextChannel):
-                tmpl = cfg.get("welcomeMessageTemplate") or "Welcome to **FALLEN**, {user}."
+                tmpl = cfg.get("welcomeMessageTemplate") or "Welcome to **The Fallens**, {user}."
                 text = tmpl.replace("{user}", member.mention).replace("{username}", member.display_name)
                 try:
-                    await ch.send(embed=fallen_embed("Welcome to FALLEN", text))
+                    await ch.send(embed=fallen_embed("Welcome to The Fallens", text))
                 except discord.HTTPException:
                     pass
 
@@ -106,14 +106,14 @@ class MembersCog(commands.Cog):
         self.repo.mark_member_left(str(member.id))
         self.repo.log_activity(
             event_type="member_leave",
-            summary=f"{member.display_name} left the FALLEN Discord server.",
+            summary=f"{member.display_name} left The Fallens Discord server.",
             target_id=str(member.id),
         )
         goodbye_ch_id = cfg.get("goodbyeChannelId")
         if goodbye_ch_id and str(goodbye_ch_id).isdigit():
             ch = member.guild.get_channel(int(goodbye_ch_id))
             if isinstance(ch, discord.TextChannel):
-                tmpl = cfg.get("goodbyeMessageTemplate") or "{username} has departed from **FALLEN**."
+                tmpl = cfg.get("goodbyeMessageTemplate") or "{username} has departed from **The Fallens**."
                 text = tmpl.replace("{username}", member.display_name)
                 try:
                     await ch.send(embed=fallen_embed("Member Departed", text))
@@ -154,7 +154,7 @@ class MembersCog(commands.Cog):
                 continue
             self.sync_single_member(member, ranks)
             count += 1
-        await interaction.followup.send(f"Synchronized **{count}** FALLEN members with Firebase.", ephemeral=True)
+        await interaction.followup.send(f"Synchronized **{count}** The Fallens members with Firebase.", ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

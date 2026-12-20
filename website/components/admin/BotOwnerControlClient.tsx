@@ -614,7 +614,7 @@ export function BotOwnerControlClient({ ownerId }: { ownerId: string }) {
       {tab === "members" && (
         <div className="space-y-6">
           <Panel>
-            <SectionHeader title="Add Member" subtitle="Register a FALLEN member in Firebase (manual role assignment only — bot will not alter Discord roles)" />
+            <SectionHeader title="Add Member" subtitle="Register a member of The Fallens in Firebase (manual role assignment only — bot will not alter Discord roles)" />
             <form onSubmit={handleAddMember} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
               <input required placeholder="Discord ID (17-20 digits)" value={newMember.discordId} onChange={(e) => setNewMember({ ...newMember, discordId: e.target.value })} className={inputCls} />
               <input required placeholder="Username" value={newMember.username} onChange={(e) => setNewMember({ ...newMember, username: e.target.value })} className={inputCls} />
@@ -858,7 +858,7 @@ export function BotOwnerControlClient({ ownerId }: { ownerId: string }) {
               {matches.map((m) => (
                 <div key={m.matchId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-xs">
                   <div>
-                    <p className="font-semibold text-white">FALLEN vs {m.opponent} ({m.finalScore})</p>
+                    <p className="font-semibold text-white">The Fallens vs {m.opponent} ({m.finalScore})</p>
                     <p className="text-zinc-500">{m.matchType} • {m.result.toUpperCase()} • {formatDateTime(m.matchDate)}</p>
                   </div>
                   <button type="button" onClick={() => void handleDeleteMatch(m.matchId)} className="rounded border border-crimson/40 px-2.5 py-1 text-[10px] font-bold uppercase text-rose-200 hover:bg-crimson/25">Delete</button>

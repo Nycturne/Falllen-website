@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     .limit(1)
     .get();
   if (!dupSnap.empty) {
-    return fail("You already have a pending FALLEN application under review.", 409);
+    return fail("You already have a pending The Fallens application under review.", 409);
   }
 
   const applicationId = `app_${crypto.randomUUID().slice(0, 12)}`;
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
       "In-Game Name": parsed.data.ign,
       "Role / Region": parsed.data.roleOrRegion,
       Experience: parsed.data.experience,
-      "Why FALLEN": parsed.data.whyJoin,
+      "Why The Fallens": parsed.data.whyJoin,
     },
     status: "pending",
     reviewerDiscordId: null,

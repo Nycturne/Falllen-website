@@ -27,7 +27,7 @@ export default async function RosterPage() {
 
   return (
     <div>
-      <PageHero eyebrow="Clan Directory" title="FALLEN Roster" description={`${members.length} registered members synchronized with Discord and Firebase Cloud Firestore.`} />
+      <PageHero eyebrow="Clan Directory" title="The Fallens Roster" description={`${members.length} registered members synchronized with Discord and Firebase Cloud Firestore.`} />
       <RosterClient members={members} ranks={ranks} />
     </div>
   );

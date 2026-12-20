@@ -30,7 +30,7 @@ class ModerationCog(commands.Cog):
                 except discord.HTTPException:
                     pass
 
-    @app_commands.command(name="ban", description="Ban a member from FALLEN (Bot Owner only)")
+    @app_commands.command(name="ban", description="Ban a member from The Fallens (Bot Owner only)")
     @bot_owner_only()
     async def ban(self, interaction: discord.Interaction, member: discord.Member, reason: str = "No reason provided") -> None:
         if not interaction.guild:
@@ -70,7 +70,7 @@ class ModerationCog(commands.Cog):
         await self._send_mod_log(interaction.guild, embed)
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
-    @app_commands.command(name="kick", description="Kick a member from FALLEN (Bot Owner only)")
+    @app_commands.command(name="kick", description="Kick a member from The Fallens (Bot Owner only)")
     @bot_owner_only()
     async def kick(self, interaction: discord.Interaction, member: discord.Member, reason: str = "No reason provided") -> None:
         if not interaction.guild:
@@ -205,7 +205,7 @@ class ModerationCog(commands.Cog):
         lines = [f"• **{h.get('action', '').upper()}** — `{h.get('targetUsername', h.get('targetDiscordId'))}`: {h.get('reason', '')}" for h in history]
         await interaction.response.send_message(embed=fallen_embed("Moderation History", "\n".join(lines)), ephemeral=True)
 
-    @app_commands.command(name="report", description="Report a member or incident to FALLEN staff")
+    @app_commands.command(name="report", description="Report a member or incident to The Fallens staff")
     async def report(self, interaction: discord.Interaction, member: discord.Member, reason: str) -> None:
         self.repo.record_moderation(
             target_id=str(member.id),

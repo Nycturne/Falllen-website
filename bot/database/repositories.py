@@ -17,8 +17,8 @@ def utc_now_iso() -> str:
 
 DEFAULT_SERVER_CONFIG: dict[str, Any] = {
     "configId": "default",
-    "clanName": "FALLEN",
-    "clanTag": "[FALLEN]",
+    "clanName": "The Fallens",
+    "clanTag": "[FALLENS]",
     "clanDescription": "One Clan. One Ecosystem. Disciplined competitive gaming under the crimson moon.",
     "clanRankingLabel": "Unranked",
     "welcomeChannelId": None,
@@ -30,8 +30,8 @@ DEFAULT_SERVER_CONFIG: dict[str, Any] = {
     "verifiedRoleId": None,
     "autoAssignRoleId": None,
     "staffRoleIds": [],
-    "welcomeMessageTemplate": "Welcome to **FALLEN**, {user}. Read the rules and sharpen your blade.",
-    "goodbyeMessageTemplate": "{username} has departed from **FALLEN**.",
+    "welcomeMessageTemplate": "Welcome to **The Fallens**, {user}. Read the rules and sharpen your blade.",
+    "goodbyeMessageTemplate": "{username} has departed from **The Fallens**.",
     "syncDiscordAnnouncementsToWeb": True,
     "autoMod": {
         "enabled": True,

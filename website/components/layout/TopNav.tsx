@@ -52,8 +52,8 @@ export function TopNav({
         </button>
         <Link href="/" className="flex items-center gap-2 lg:hidden">
           <FallenCrest className="h-7 w-7 text-crimson" />
-          <span className="font-display text-base font-bold tracking-[0.22em] text-white">
-            FALLEN
+          <span className="whitespace-nowrap font-display text-sm font-bold tracking-[0.16em] text-white">
+            THE FALLENS
           </span>
         </Link>
         <div className="hidden items-center gap-2.5 lg:flex">

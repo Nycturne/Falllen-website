@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
       actorDiscordId: auth.user.discordId,
       actorName: auth.user.displayName,
       targetDiscordId: member.discordId,
-      summary: `${member.displayName} was added to FALLEN as ${member.rankName}.`,
+      summary: `${member.displayName} was added to The Fallens as ${member.rankName}.`,
     }),
   ]);
 

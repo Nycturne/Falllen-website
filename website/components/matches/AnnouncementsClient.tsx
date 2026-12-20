@@ -339,7 +339,7 @@ export function AnnouncementsClient({
         <EmptyState
           icon={<Megaphone className="h-5 w-5" />}
           title="No announcements found"
-          description="Official FALLEN notices published by the Bot Owner, Founder, Leader, or Co Leader appear here."
+          description="Official The Fallens notices published by the Bot Owner, Founder, Leader, or Co Leader appear here."
         />
       ) : (
         <div className="space-y-4">
