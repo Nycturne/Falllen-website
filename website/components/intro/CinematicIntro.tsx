@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { FallenCrest } from "@/components/ui/Primitives";
 
-const INTRO_STORAGE_KEY = "fallen_intro_seen_v3";
+const INTRO_STORAGE_KEY = "fallen_intro_seen_v4";
 
 const SCENES = [
   "/assets/cinematic/scene1-blood-moon.jpg",
@@ -388,8 +388,8 @@ export function CinematicIntro({
       .to(scene4Ref.current, { opacity: 0, duration: 0.35 }, 7.96)
       .to(windBoostRef, { current: 1.0, duration: 1.0 }, 8.0)
 
-      // ── SCENE 5: FALLEN BRANDING (8.3s → 10.7s) ───────────────────────────
-      .call(() => setChapter("V — FALLEN"), undefined, 8.25)
+      // ── SCENE 5: THE FALLENS BRANDING (8.3s → 10.7s) ──────────────────────
+      .call(() => setChapter("V — THE FALLENS"), undefined, 8.25)
       .fromTo(
         brandRef.current,
         { opacity: 0, scale: 0.88, y: 16 },
@@ -417,7 +417,7 @@ export function CinematicIntro({
       ref={overlayRef}
       role="dialog"
       aria-modal="true"
-      aria-label="FALLEN Samurai Cinematic Introduction"
+      aria-label="The Fallens Samurai Cinematic Introduction"
       className="fixed inset-0 z-[100] h-screen w-screen overflow-hidden bg-black select-none"
     >
       {/* Full-viewport 100vw × 100vh edge-to-edge painted cinema stage (NO boxes, NO GIF) */}
@@ -485,7 +485,7 @@ export function CinematicIntro({
         className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1/2 bg-gradient-to-t from-black via-black/95 to-[#180308]/92 opacity-0"
       />
 
-      {/* Scene 5 — Metallic FALLEN Branding Reveal */}
+      {/* Scene 5 — Metallic THE FALLENS Branding Reveal */}
       <div
         ref={brandRef}
         className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center px-6 opacity-0"
@@ -494,7 +494,7 @@ export function CinematicIntro({
           <div className="pointer-events-none absolute -inset-16 rounded-full bg-crimson/25 blur-[95px]" />
           <FallenCrest className="relative mb-5 h-16 w-16 text-crimson drop-shadow-[0_0_26px_rgba(220,20,60,0.9)]" />
           <h1
-            className="relative font-display text-6xl font-extrabold tracking-[0.28em] text-transparent sm:text-8xl"
+            className="relative whitespace-nowrap font-display text-4xl font-extrabold tracking-[0.18em] text-transparent sm:text-7xl sm:tracking-[0.22em]"
             style={{
               backgroundImage:
                 "linear-gradient(180deg, #ffffff 0%, #e4e4e7 48%, #71717a 78%, #dc143c 100%)",
@@ -502,7 +502,7 @@ export function CinematicIntro({
               filter: "drop-shadow(0 0 32px rgba(220,20,60,0.58))",
             }}
           >
-            FALLEN
+            THE FALLENS
           </h1>
           <div className="fallen-divider my-5 w-64 sm:w-96" />
           <p
