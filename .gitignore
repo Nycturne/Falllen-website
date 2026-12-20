@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+website/node_modules/
+.pnp/
+.pnp.js
+
+# Next.js
+website/.next/
+website/out/
+website/build/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+bot/.venv/
+.pytest_cache/
+*.egg-info/
+
+# Environment & Secrets (NEVER commit real credentials)
+.env
+.env.local
+.env.*.local
+website/.env
+website/.env.local
+bot/.env
+*service-account*.json
+*firebase-adminsdk*.json
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Coverage & Test artifacts
+coverage/
+website/coverage/
+.coverage
+htmlcov/
+
+# Misc
+*.tsbuildinfo
+website/next-env.d.ts

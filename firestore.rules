@@ -1,0 +1,21 @@
+rules_version = '2';
+
+// FALLEN Gaming Clan Ecosystem - Firestore Security Rules
+//
+// SECURITY MODEL:
+// Both the Next.js server backend (API routes) and the Creativethefallen Python
+// Discord bot access Firestore exclusively via the Firebase Admin SDK, which
+// enforces authentication, authorization, validation, and BOT_OWNER_DISCORD_ID
+// checks server-side.
+//
+// All direct client/browser reads and writes are DENIED by default so no user,
+// Clan Founder, Leader, Admin, Moderator, or unauthenticated visitor can ever
+// bypass server-side permission checks or tamper with clan data.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

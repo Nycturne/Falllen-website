@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FALLEN Firestore Collections",
+  "description": "Shared contract for Firebase Cloud Firestore collections used by both the Next.js website backend and the Creativethefallen Discord bot.",
+  "collections": {
+    "members": {
+      "documentId": "discordId",
+      "required": ["discordId", "username", "rankId", "verified", "isActive", "wins", "losses", "points", "winRate", "joinDate"]
+    },
+    "matches": {
+      "documentId": "matchId",
+      "required": ["matchId", "matchDate", "opponent", "playerIds", "matchType", "finalScore", "result", "recordedBy", "verificationStatus"]
+    },
+    "announcements": {
+      "documentId": "announcementId",
+      "required": ["announcementId", "title", "description", "category", "authorId", "authorName", "pinned", "createdAt"]
+    },
+    "ranks": {
+      "documentId": "rankId",
+      "required": ["rankId", "name", "color", "icon", "position", "discordRoleId"]
+    },
+    "moderation": {
+      "documentId": "moderationId",
+      "required": ["moderationId", "targetDiscordId", "moderatorDiscordId", "action", "reason", "timestamp"]
+    },
+    "staff": {
+      "documentId": "discordId",
+      "required": ["discordId", "username", "rankId", "rankName", "rankPosition"]
+    },
+    "recruitment": {
+      "documentId": "applicationId",
+      "required": ["applicationId", "applicantDiscordId", "answers", "status", "submittedAt"]
+    },
+    "server_config": {
+      "documentId": "default",
+      "required": ["configId", "clanName", "autoMod", "modules", "updatedAt"]
+    },
+    "activity": {
+      "documentId": "activityId",
+      "required": ["activityId", "type", "summary", "timestamp"]
+    },
+    "admin_logs": {
+      "documentId": "logId",
+      "required": ["logId", "actorDiscordId", "action", "target", "timestamp"]
+    },
+    "system_commands": {
+      "documentId": "requestId",
+      "required": ["requestId", "actionType", "payload", "requestedBy", "status", "attempts", "maxAttempts", "createdAt", "updatedAt"]
+    },
+    "bot_status": {
+      "documentId": "runtime",
+      "required": ["botName", "online", "uptimeSeconds", "latencyMs", "lastHeartbeat"]
+    }
+  },
+  "botOwnerEnforcement": {
+    "envVar": "BOT_OWNER_DISCORD_ID",
+    "note": "Exact single Discord User ID grants administrative access. Clan ranks (Founder, Leader, Admin, Moderator) and Discord server ownership NEVER grant website editing or Bot Owner Control Center permissions."
+  }
+}

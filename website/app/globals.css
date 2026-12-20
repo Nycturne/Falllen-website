@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-obsidian: #050507;
+  --color-charcoal: #0c0c11;
+  --color-panel: #121219;
+  --color-panel-elevated: #171721;
+  --color-crimson: #dc143c;
+  --color-crimson-bright: #f43f5e;
+  --color-crimson-deep: #7f1d1d;
+  --color-silver: #a1a1aa;
+  --color-platinum: #e4e4e7;
+  --color-gold: #f59e0b;
+  --color-bronze: #cd7f32;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-cinzel), Georgia, serif;
+  --font-tactical: var(--font-rajdhani), var(--font-inter), sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --fallen-bg: #050507;
+  --fallen-surface: #0e0e14;
+  --fallen-border: rgba(220, 20, 60, 0.22);
+  --fallen-border-subtle: rgba(255, 255, 255, 0.08);
+  --fallen-crimson: #dc143c;
+}
+
+html,
+body {
+  background-color: var(--fallen-bg);
+  color: #f4f4f5;
+  overflow-x: hidden;
+  min-height: 100%;
+}
+
+.fallen-backdrop {
+  background:
+    radial-gradient(ellipse 65% 45% at 78% -8%, rgba(220, 20, 60, 0.14), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 15% 15%, rgba(127, 29, 29, 0.1), transparent 60%),
+    linear-gradient(180deg, #07070a 0%, #050507 55%, #09070a 100%);
+}
+
+.fallen-panel {
+  background: linear-gradient(165deg, rgba(20, 20, 28, 0.92) 0%, rgba(10, 10, 15, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.75);
+}
+
+.fallen-panel-crimson {
+  background: linear-gradient(165deg, rgba(28, 12, 18, 0.9) 0%, rgba(11, 10, 14, 0.96) 100%);
+  border: 1px solid rgba(220, 20, 60, 0.28);
+  box-shadow:
+    0 12px 36px -14px rgba(0, 0, 0, 0.85),
+    0 0 28px -18px rgba(220, 20, 60, 0.55);
+}
+
+.fallen-card-hover {
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.fallen-card-hover:hover {
+  border-color: rgba(220, 20, 60, 0.48);
+  box-shadow:
+    0 16px 38px -14px rgba(0, 0, 0, 0.85),
+    0 0 24px -10px rgba(220, 20, 60, 0.42);
+  transform: translateY(-2px);
+}
+
+.fallen-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(220, 20, 60, 0.45) 30%,
+    rgba(244, 63, 94, 0.65) 50%,
+    rgba(220, 20, 60, 0.45) 70%,
+    transparent 100%
+  );
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #07070b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(220, 20, 60, 0.35);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(220, 20, 60, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fallen-card-hover:hover {
+    transform: none;
+  }
+}

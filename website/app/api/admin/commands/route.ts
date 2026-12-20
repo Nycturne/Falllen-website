@@ -1,0 +1,58 @@
+import { type NextRequest } from "next/server";
+import type { SystemCommandRecord } from "@shared/types";
+import { requireBotOwner } from "@/lib/auth";
+import { fail, ok } from "@/lib/api-response";
+import { verifyCsrfOrigin } from "@/lib/csrf";
+import { COLLECTIONS, getDb } from "@/lib/firebase-admin";
+import { botCommandSchema } from "@/lib/validation";
+import { enqueueBotCommand } from "@/lib/commands";
+import { getServerEnv } from "@/lib/env";
+import { checkRateLimit, getClientKey } from "@/lib/rate-limit";
+
+export async function GET(req: NextRequest) {
+  const auth = requireBotOwner(req);
+  if (!auth.ok) return auth.response;
+
+  const db = getDb();
+  if (!db) return ok([]);
+
+  const snap = await db.collection(COLLECTIONS.systemCommands).orderBy("createdAt", "desc").limit(50).get();
+  return ok(snap.docs.map((d) => d.data() as SystemCommandRecord));
+}
+
+export async function POST(req: NextRequest) {
+  const auth = requireBotOwner(req);
+  if (!auth.ok) return auth.response;
+  if (!verifyCsrfOrigin(req)) return fail("Invalid request origin.", 403);
+
+  const rl = checkRateLimit(getClientKey(req.headers, "admin_cmd", auth.user.discordId), 20, 60_000);
+  if (!rl.allowed) return fail("Command rate limit exceeded.", 429);
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return fail("Invalid JSON payload.", 400);
+  }
+
+  const parsed = botCommandSchema.safeParse(body);
+  if (!parsed.success) {
+    return fail(parsed.error.issues[0]?.message || "Validation failed.", 400);
+  }
+
+  if (parsed.data.actionType === "RESTART_BOT" && !getServerEnv().allowBotRestart) {
+    return fail("Bot restart command is disabled (set ALLOW_BOT_RESTART=true if supervised).", 403);
+  }
+
+  try {
+    const command = await enqueueBotCommand({
+      requestedBy: auth.user.discordId,
+      actionType: parsed.data.actionType,
+      payload: parsed.data.payload,
+      requestId: parsed.data.requestId,
+    });
+    return ok(command, undefined, 202);
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : "Failed to enqueue bot command.", 500);
+  }
+}
