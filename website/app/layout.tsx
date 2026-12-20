@@ -47,7 +47,10 @@ export default async function RootLayout({
       className={`${inter.variable} ${cinzel.variable} ${rajdhani.variable}`}
     >
       <head>
-        <link rel="preload" as="image" href="/assets/cinematic/scene1-blood-moon.jpg" />
+        <link rel="preload" as="image" href="/assets/cinematic/angel1-blood-moon.jpg" />
+        <link rel="preload" as="image" href="/assets/cinematic/angel2-descent.jpg" />
+        <link rel="preload" as="image" href="/assets/cinematic/angel3-wing-expansion.jpg" />
+        <link rel="preload" as="image" href="/assets/cinematic/angel4-wing-sweep.jpg" />
       </head>
       <body className="font-sans antialiased fallen-backdrop text-zinc-100 selection:bg-crimson/40 selection:text-white">
         <CinematicIntro />

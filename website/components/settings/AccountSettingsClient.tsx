@@ -51,7 +51,7 @@ export function AccountSettingsClient({ user }: { user: SessionUser }) {
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <button type="button" onClick={handleReplayIntro} className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2.5 font-tactical text-xs font-bold uppercase tracking-wider text-zinc-200 hover:border-crimson/50 hover:text-white">
-            <Play className="h-3.5 w-3.5 text-crimson-bright" /> Replay 3D Intro
+            <Play className="h-3.5 w-3.5 text-crimson-bright" /> Replay Intro
           </button>
           <button type="button" onClick={handleLogout} className="inline-flex items-center gap-2 rounded-lg border border-crimson/65 bg-crimson/20 px-4 py-2.5 font-tactical text-xs font-bold uppercase tracking-wider text-white hover:bg-crimson/35">
             <LogOut className="h-3.5 w-3.5" /> Sign Out

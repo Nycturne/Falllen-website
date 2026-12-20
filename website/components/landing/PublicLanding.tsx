@@ -83,7 +83,7 @@ export function PublicLanding({ data }: { data: PublicLandingData }) {
       <section className="relative flex min-h-[88vh] items-center justify-center overflow-hidden px-5 py-20 sm:px-8">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <img
-            src="/assets/cinematic/scene1-blood-moon.jpg"
+            src="/assets/cinematic/angel1-blood-moon.jpg"
             alt=""
             className="h-full w-full scale-105 object-cover object-center opacity-55"
           />
@@ -119,7 +119,7 @@ export function PublicLanding({ data }: { data: PublicLandingData }) {
               </a>
             )}
             <button type="button" onClick={replayIntro} className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3.5 font-tactical text-xs font-semibold uppercase tracking-[0.18em] text-zinc-300 transition hover:border-crimson/40 hover:text-white">
-              <Play className="h-3.5 w-3.5 text-crimson-bright" /> Replay 3D Intro
+              <Play className="h-3.5 w-3.5 text-crimson-bright" /> Replay Intro
             </button>
           </div>
         </motion.div>
