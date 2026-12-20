@@ -78,27 +78,48 @@ class CommandProcessorCog(commands.Cog):
 
             if action == "PUBLISH_ANNOUNCEMENT" and guild:
                 cfg = self.repo.get_server_config()
-                ch_id = cfg.get("announcementChannelId")
-                if not ch_id or not str(ch_id).isdigit():
-                    raise ValueError("announcementChannelId is not configured in server_config.")
-                ch = guild.get_channel(int(ch_id))
-                if not isinstance(ch, discord.TextChannel):
-                    raise ValueError("Configured announcement channel not found.")
+                raw_ids = [
+                    cfg.get("announcementChannelId") or "1574004815225163827",
+                    cfg.get("staffAnnouncementChannelId") or "1574066645318766714",
+                ]
+                channel_ids: list[str] = []
+                for cid in raw_ids:
+                    if cid and str(cid).isdigit() and str(cid) not in channel_ids:
+                        channel_ids.append(str(cid))
+                if not channel_ids:
+                    raise ValueError("No announcement channel IDs configured in server_config.")
+
                 embed = fallen_embed(
                     f"[{payload.get('category', 'General')}] {payload.get('title', 'Announcement')}",
                     payload.get("description", ""),
                 )
-                sent = await ch.send(embed=embed)
+                sent_ids: dict[str, str] = {}
+                for cid in channel_ids:
+                    ch = guild.get_channel(int(cid))
+                    if isinstance(ch, discord.TextChannel):
+                        sent = await ch.send(embed=embed)
+                        sent_ids[str(ch.id)] = str(sent.id)
+
+                if not sent_ids:
+                    raise ValueError("None of the configured announcement channels were found.")
+
+                first_ch = next(iter(sent_ids))
                 if payload.get("announcementId"):
                     self.repo.record_announcement(
                         {
                             "announcementId": payload["announcementId"],
-                            "discordMessageId": str(sent.id),
-                            "discordChannelId": str(ch.id),
+                            "discordMessageId": sent_ids[first_ch],
+                            "discordChannelId": first_ch,
+                            "discordChannelIds": list(sent_ids.keys()),
+                            "discordMessageIds": sent_ids,
                             "publishedToDiscord": True,
                         }
                     )
-                self.repo.finish_command(req_id, ok=True, result={"discordMessageId": str(sent.id)})
+                self.repo.finish_command(
+                    req_id,
+                    ok=True,
+                    result={"discordChannelIds": list(sent_ids.keys()), "discordMessageIds": sent_ids},
+                )
                 return
 
             if action in ("SET_MEMBER_RANK", "PROMOTE_MEMBER", "DEMOTE_MEMBER", "ASSIGN_ROLE", "REMOVE_ROLE"):

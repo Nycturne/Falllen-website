@@ -253,6 +253,8 @@ export function BotOwnerControlClient({ ownerId }: { ownerId: string }) {
     category: "General" as AnnouncementCategory,
     pinned: false,
     publishToDiscord: true,
+    publishToAnnouncementChannel: true,
+    publishToStaffChannel: true,
   });
   const [newRank, setNewRank] = useState({
     rankId: "",
@@ -411,12 +413,31 @@ export function BotOwnerControlClient({ ownerId }: { ownerId: string }) {
     setBusy(true);
     const res = await adminFetch<AnnouncementRecord>("/api/admin/announcements", {
       method: "POST",
-      body: JSON.stringify(newAnn),
+      body: JSON.stringify({
+        ...newAnn,
+        publishToDiscord: newAnn.publishToAnnouncementChannel || newAnn.publishToStaffChannel,
+      }),
     });
     setBusy(false);
     if (res.ok) {
-      setNewAnn({ title: "", description: "", category: "General", pinned: false, publishToDiscord: true });
-      notify("ok", "Announcement published.");
+      const sentCount = res.data?.discordChannelIds?.length ?? (res.data?.publishedToDiscord ? 1 : 0);
+      const wantedCount =
+        (newAnn.publishToAnnouncementChannel ? 1 : 0) + (newAnn.publishToStaffChannel ? 1 : 0);
+      setNewAnn({
+        title: "",
+        description: "",
+        category: "General",
+        pinned: false,
+        publishToDiscord: true,
+        publishToAnnouncementChannel: true,
+        publishToStaffChannel: true,
+      });
+      notify(
+        "ok",
+        wantedCount > 0
+          ? `Announcement published (${sentCount}/${wantedCount} Discord channels sent).`
+          : "Announcement published on website.",
+      );
       void refreshAll();
     } else notify("err", res.error || "Failed to publish announcement.");
   }
@@ -457,6 +478,7 @@ export function BotOwnerControlClient({ ownerId }: { ownerId: string }) {
         welcomeChannelId: config.welcomeChannelId || null,
         goodbyeChannelId: config.goodbyeChannelId || null,
         announcementChannelId: config.announcementChannelId || null,
+        staffAnnouncementChannelId: config.staffAnnouncementChannelId || null,
         modLogChannelId: config.modLogChannelId || null,
         memberLogChannelId: config.memberLogChannelId || null,
         recruitmentChannelId: config.recruitmentChannelId || null,
@@ -925,7 +947,8 @@ export function BotOwnerControlClient({ ownerId }: { ownerId: string }) {
               <textarea required rows={4} placeholder="Announcement details..." value={newAnn.description} onChange={(e) => setNewAnn({ ...newAnn, description: e.target.value })} className={inputCls} />
               <div className="flex flex-wrap items-center gap-5 text-xs text-zinc-300">
                 <label className="flex items-center gap-2"><input type="checkbox" checked={newAnn.pinned} onChange={(e) => setNewAnn({ ...newAnn, pinned: e.target.checked })} /> Pin to top</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={newAnn.publishToDiscord} onChange={(e) => setNewAnn({ ...newAnn, publishToDiscord: e.target.checked })} /> Publish to Discord channel</label>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={newAnn.publishToAnnouncementChannel} onChange={(e) => setNewAnn({ ...newAnn, publishToAnnouncementChannel: e.target.checked })} /> #announcements (Discord)</label>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={newAnn.publishToStaffChannel} onChange={(e) => setNewAnn({ ...newAnn, publishToStaffChannel: e.target.checked })} /> Staff Announcements (Discord)</label>
                 <button type="submit" disabled={busy} className={`${btnPrimary} ml-auto`}>Publish</button>
               </div>
             </form>
@@ -1228,6 +1251,7 @@ export function BotOwnerControlClient({ ownerId }: { ownerId: string }) {
               <div><label className="mb-1 block text-[11px] text-zinc-400">Welcome Channel ID</label><input value={config.welcomeChannelId ?? ""} onChange={(e) => setConfig({ ...config, welcomeChannelId: e.target.value || null })} className={inputCls} /></div>
               <div><label className="mb-1 block text-[11px] text-zinc-400">Goodbye Channel ID</label><input value={config.goodbyeChannelId ?? ""} onChange={(e) => setConfig({ ...config, goodbyeChannelId: e.target.value || null })} className={inputCls} /></div>
               <div><label className="mb-1 block text-[11px] text-zinc-400">Announcement Channel ID</label><input value={config.announcementChannelId ?? ""} onChange={(e) => setConfig({ ...config, announcementChannelId: e.target.value || null })} className={inputCls} /></div>
+              <div><label className="mb-1 block text-[11px] text-zinc-400">Staff Announcement Channel ID</label><input value={config.staffAnnouncementChannelId ?? ""} onChange={(e) => setConfig({ ...config, staffAnnouncementChannelId: e.target.value || null })} className={inputCls} /></div>
               <div><label className="mb-1 block text-[11px] text-zinc-400">Mod Log Channel ID</label><input value={config.modLogChannelId ?? ""} onChange={(e) => setConfig({ ...config, modLogChannelId: e.target.value || null })} className={inputCls} /></div>
               <div><label className="mb-1 block text-[11px] text-zinc-400">Verified Role ID</label><input value={config.verifiedRoleId ?? ""} onChange={(e) => setConfig({ ...config, verifiedRoleId: e.target.value || null })} className={inputCls} /></div>
             </div>

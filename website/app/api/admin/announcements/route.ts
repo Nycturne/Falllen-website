@@ -1,13 +1,13 @@
 import crypto from "crypto";
 import { type NextRequest } from "next/server";
-import type { AnnouncementRecord } from "@shared/types";
+import type { AnnouncementRecord, ServerConfigRecord } from "@shared/types";
 import { requireBotOwner } from "@/lib/auth";
 import { fail, ok } from "@/lib/api-response";
 import { verifyCsrfOrigin } from "@/lib/csrf";
 import { COLLECTIONS, getDb } from "@/lib/firebase-admin";
 import { createAnnouncementSchema } from "@/lib/validation";
 import { writeActivityEvent, writeAdminLog } from "@/lib/audit";
-import { enqueueBotCommand } from "@/lib/commands";
+import { publishAnnouncementToDiscordChannels } from "@/lib/discord";
 
 export async function GET(req: NextRequest) {
   const auth = requireBotOwner(req);
@@ -40,8 +40,29 @@ export async function POST(req: NextRequest) {
     return fail(parsed.error.issues[0]?.message || "Validation failed.", 400);
   }
 
+  const cfgSnap = await db.collection(COLLECTIONS.serverConfig).doc("default").get();
+  const cfg = cfgSnap.exists ? (cfgSnap.data() as Partial<ServerConfigRecord>) : null;
+
+  const delivery = await publishAnnouncementToDiscordChannels({
+    config: cfg,
+    publishToDiscord: Boolean(parsed.data.publishToDiscord),
+    publishToAnnouncementChannel: parsed.data.publishToAnnouncementChannel,
+    publishToStaffChannel: parsed.data.publishToStaffChannel,
+    title: parsed.data.title,
+    description: parsed.data.description,
+    category: parsed.data.category,
+    authorName: auth.user.displayName,
+  });
+
+  if (delivery.errors.length > 0) {
+    console.error("[admin/announcements] Discord delivery errors:", delivery.errors.join("; "));
+  }
+
   const announcementId = `ann_${crypto.randomUUID().slice(0, 12)}`;
   const now = new Date().toISOString();
+  const primaryChannelId = delivery.channelIds[0] ?? null;
+  const primaryMessageId = primaryChannelId ? delivery.messageIds[primaryChannelId] ?? null : null;
+
   const doc: AnnouncementRecord = {
     announcementId,
     title: parsed.data.title,
@@ -51,9 +72,11 @@ export async function POST(req: NextRequest) {
     authorName: auth.user.displayName,
     authorAvatarUrl: auth.user.avatarUrl,
     pinned: parsed.data.pinned,
-    publishedToDiscord: parsed.data.publishToDiscord,
-    discordMessageId: null,
-    discordChannelId: null,
+    publishedToDiscord: delivery.channelIds.length > 0,
+    discordMessageId: primaryMessageId,
+    discordChannelId: primaryChannelId,
+    discordChannelIds: delivery.channelIds,
+    discordMessageIds: delivery.messageIds,
     source: "website",
     createdAt: now,
     updatedAt: now,
@@ -61,26 +84,17 @@ export async function POST(req: NextRequest) {
 
   await db.collection(COLLECTIONS.announcements).doc(announcementId).set(doc);
 
-  if (parsed.data.publishToDiscord) {
-    await enqueueBotCommand({
-      requestedBy: auth.user.discordId,
-      actionType: "PUBLISH_ANNOUNCEMENT",
-      payload: {
-        announcementId,
-        title: doc.title,
-        description: doc.description,
-        category: doc.category,
-        authorName: doc.authorName,
-      },
-    });
-  }
-
   await Promise.all([
     writeAdminLog({
       actorDiscordId: auth.user.discordId,
       action: "ANNOUNCEMENT_CREATED",
       target: announcementId,
-      newValue: { title: doc.title, category: doc.category, publishToDiscord: parsed.data.publishToDiscord },
+      newValue: {
+        title: doc.title,
+        category: doc.category,
+        discordChannelIds: delivery.channelIds,
+        discordErrors: delivery.errors,
+      },
     }),
     writeActivityEvent({
       type: "announcement",

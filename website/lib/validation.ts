@@ -47,6 +47,8 @@ export const createAnnouncementSchema = z.object({
   category: announcementCategorySchema.default("General"),
   pinned: z.boolean().default(false),
   publishToDiscord: z.boolean().default(false),
+  publishToAnnouncementChannel: z.boolean().optional(),
+  publishToStaffChannel: z.boolean().optional(),
 });
 
 export const updateAnnouncementSchema = z.object({
@@ -161,6 +163,7 @@ export const updateServerConfigSchema = z.object({
   welcomeChannelId: discordIdSchema.nullable().optional(),
   goodbyeChannelId: discordIdSchema.nullable().optional(),
   announcementChannelId: discordIdSchema.nullable().optional(),
+  staffAnnouncementChannelId: discordIdSchema.nullable().optional(),
   modLogChannelId: discordIdSchema.nullable().optional(),
   memberLogChannelId: discordIdSchema.nullable().optional(),
   recruitmentChannelId: discordIdSchema.nullable().optional(),

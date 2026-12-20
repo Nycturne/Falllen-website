@@ -8,8 +8,7 @@ import { COLLECTIONS, getDb } from "@/lib/firebase-admin";
 import { createAnnouncementSchema } from "@/lib/validation";
 import { writeActivityEvent, writeAdminLog } from "@/lib/audit";
 import { isBotOwnerDiscordId } from "@/lib/permissions";
-import { enqueueBotCommand } from "@/lib/commands";
-import { postAnnouncementToDiscordChannel } from "@/lib/discord";
+import { publishAnnouncementToDiscordChannels } from "@/lib/discord";
 
 export async function GET(req: NextRequest) {
   const auth = await requireLeadershipOrOwner(req);
@@ -43,41 +42,28 @@ export async function POST(req: NextRequest) {
   }
 
   const isOwner = isBotOwnerDiscordId(auth.user.discordId);
-  const wantsDiscord = Boolean(parsed.data.publishToDiscord);
+  const cfgSnap = await db.collection(COLLECTIONS.serverConfig).doc("default").get();
+  const cfg = cfgSnap.exists ? (cfgSnap.data() as Partial<ServerConfigRecord>) : null;
 
-  let publishedToDiscord = false;
-  let discordMessageId: string | null = null;
-  let discordChannelId: string | null = null;
+  const delivery = await publishAnnouncementToDiscordChannels({
+    config: cfg,
+    publishToDiscord: Boolean(parsed.data.publishToDiscord),
+    publishToAnnouncementChannel: parsed.data.publishToAnnouncementChannel,
+    publishToStaffChannel: parsed.data.publishToStaffChannel,
+    title: parsed.data.title,
+    description: parsed.data.description,
+    category: parsed.data.category,
+    authorName: auth.user.displayName,
+  });
+
+  if (delivery.errors.length > 0) {
+    console.error("[leadership/announcements] Discord delivery errors:", delivery.errors.join("; "));
+  }
 
   const announcementId = `ann_${crypto.randomUUID().slice(0, 12)}`;
   const now = new Date().toISOString();
-
-  if (wantsDiscord && !isOwner) {
-    const cfgSnap = await db.collection(COLLECTIONS.serverConfig).doc("default").get();
-    const cfg = cfgSnap.exists ? (cfgSnap.data() as Partial<ServerConfigRecord>) : null;
-    const chId = cfg?.announcementChannelId;
-    if (chId && /^\d{17,20}$/.test(String(chId))) {
-      try {
-        const sent = await postAnnouncementToDiscordChannel({
-          channelId: String(chId),
-          title: parsed.data.title,
-          description: parsed.data.description,
-          category: parsed.data.category,
-          authorName: auth.user.displayName,
-        });
-        publishedToDiscord = true;
-        discordMessageId = sent.messageId;
-        discordChannelId = sent.channelId;
-      } catch (err) {
-        console.error(
-          "[leadership/announcements] Direct Discord post failed:",
-          err instanceof Error ? err.message : "unknown",
-        );
-      }
-    }
-  } else if (wantsDiscord && isOwner) {
-    publishedToDiscord = true;
-  }
+  const primaryChannelId = delivery.channelIds[0] ?? null;
+  const primaryMessageId = primaryChannelId ? delivery.messageIds[primaryChannelId] ?? null : null;
 
   const doc: AnnouncementRecord = {
     announcementId,
@@ -88,29 +74,17 @@ export async function POST(req: NextRequest) {
     authorName: auth.user.displayName,
     authorAvatarUrl: auth.user.avatarUrl,
     pinned: parsed.data.pinned,
-    publishedToDiscord,
-    discordMessageId,
-    discordChannelId,
+    publishedToDiscord: delivery.channelIds.length > 0,
+    discordMessageId: primaryMessageId,
+    discordChannelId: primaryChannelId,
+    discordChannelIds: delivery.channelIds,
+    discordMessageIds: delivery.messageIds,
     source: "website",
     createdAt: now,
     updatedAt: now,
   };
 
   await db.collection(COLLECTIONS.announcements).doc(announcementId).set(doc);
-
-  if (wantsDiscord && isOwner) {
-    await enqueueBotCommand({
-      requestedBy: auth.user.discordId,
-      actionType: "PUBLISH_ANNOUNCEMENT",
-      payload: {
-        announcementId,
-        title: doc.title,
-        description: doc.description,
-        category: doc.category,
-        authorName: doc.authorName,
-      },
-    });
-  }
 
   await Promise.all([
     writeAdminLog({

@@ -46,12 +46,22 @@ export function AnnouncementsClient({
     description: "",
     category: "General" as AnnouncementCategory,
     pinned: false,
-    publishToDiscord: false,
+    publishToDiscord: true,
+    publishToAnnouncementChannel: true,
+    publishToStaffChannel: true,
   });
 
   const resetForm = () => {
     setEditingId(null);
-    setForm({ title: "", description: "", category: "General", pinned: false, publishToDiscord: false });
+    setForm({
+      title: "",
+      description: "",
+      category: "General",
+      pinned: false,
+      publishToDiscord: true,
+      publishToAnnouncementChannel: true,
+      publishToStaffChannel: true,
+    });
     setShowForm(false);
   };
 
@@ -63,6 +73,8 @@ export function AnnouncementsClient({
       category: ann.category,
       pinned: ann.pinned,
       publishToDiscord: false,
+      publishToAnnouncementChannel: false,
+      publishToStaffChannel: false,
     });
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -104,23 +116,35 @@ export function AnnouncementsClient({
 
     const res = await adminFetch<AnnouncementRecord>("/api/leadership/announcements", {
       method: "POST",
-      body: JSON.stringify(form),
+      body: JSON.stringify({
+        ...form,
+        publishToDiscord: form.publishToAnnouncementChannel || form.publishToStaffChannel,
+      }),
     });
     setBusy(false);
     if (res.ok && res.data) {
       setAnnouncements((prev) => [res.data!, ...prev]);
-      const wantedDiscord = form.publishToDiscord;
-      const postedDiscord = res.data.publishedToDiscord;
+      const wantedCount =
+        (form.publishToAnnouncementChannel ? 1 : 0) + (form.publishToStaffChannel ? 1 : 0);
+      const sentCount = res.data.discordChannelIds?.length ?? (res.data.publishedToDiscord ? 1 : 0);
       resetForm();
-      if (wantedDiscord && !postedDiscord) {
+      if (wantedCount > 0 && sentCount === 0) {
         notify(
           "ok",
-          "Published on website. Configure announcementChannelId in Control Center to also post to Discord.",
+          "Published on website, but Discord delivery failed. Check bot channel permissions.",
         );
-      } else if (postedDiscord) {
-        notify("ok", isBotOwner ? "Announcement published and queued for Discord." : "Announcement published on website and posted to Discord.");
+      } else if (sentCount > 0 && sentCount < wantedCount) {
+        notify(
+          "ok",
+          `Published on website and sent to ${sentCount}/${wantedCount} Discord channels (check permissions on the other channel).`,
+        );
+      } else if (sentCount > 0) {
+        notify(
+          "ok",
+          `Announcement published and sent by the bot to ${sentCount} Discord channel${sentCount === 1 ? "" : "s"}.`,
+        );
       } else {
-        notify("ok", "Announcement published.");
+        notify("ok", "Announcement published on website.");
       }
     } else {
       notify("err", res.error || "Failed to publish announcement.");
@@ -253,10 +277,28 @@ export function AnnouncementsClient({
                 Pin to top
               </label>
               {!editingId && (
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={form.publishToDiscord} onChange={(e) => setForm({ ...form, publishToDiscord: e.target.checked })} />
-                  Also post to Discord announcement channel
-                </label>
+                <>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={form.publishToAnnouncementChannel}
+                      onChange={(e) =>
+                        setForm({ ...form, publishToAnnouncementChannel: e.target.checked })
+                      }
+                    />
+                    Post to #announcements (Discord)
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={form.publishToStaffChannel}
+                      onChange={(e) =>
+                        setForm({ ...form, publishToStaffChannel: e.target.checked })
+                      }
+                    />
+                    Post to Staff Announcements (Discord)
+                  </label>
+                </>
               )}
               <button
                 type="submit"

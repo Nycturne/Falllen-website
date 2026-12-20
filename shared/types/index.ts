@@ -146,6 +146,8 @@ export interface AnnouncementRecord {
   publishedToDiscord: boolean;
   discordMessageId: string | null;
   discordChannelId: string | null;
+  discordChannelIds?: string[];
+  discordMessageIds?: Record<string, string>;
   source: "website" | "discord";
   createdAt: string;
   updatedAt: string;
@@ -233,6 +235,7 @@ export interface ServerConfigRecord {
   welcomeChannelId: string | null;
   goodbyeChannelId: string | null;
   announcementChannelId: string | null;
+  staffAnnouncementChannelId: string | null;
   modLogChannelId: string | null;
   memberLogChannelId: string | null;
   recruitmentChannelId: string | null;
