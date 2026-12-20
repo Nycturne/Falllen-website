@@ -21,14 +21,35 @@ function isRealValue(value: string | undefined): value is string {
   return !PLACEHOLDER_PATTERNS.some((pattern) => pattern.test(trimmed));
 }
 
+function isLocalhostUrl(value: string): boolean {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(value.trim());
+}
+
 export function getServerEnv() {
   const botOwnerDiscordId = process.env.BOT_OWNER_DISCORD_ID?.trim() ?? "";
   const discordClientId = process.env.DISCORD_CLIENT_ID?.trim() ?? "";
   const discordClientSecret = process.env.DISCORD_CLIENT_SECRET?.trim() ?? "";
   const discordGuildId = process.env.DISCORD_GUILD_ID?.trim() ?? "";
+
+  const vercelHost =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() ||
+    process.env.VERCEL_URL?.trim() ||
+    "";
+  const vercelOrigin = vercelHost ? `https://${vercelHost.replace(/^https?:\/\//i, "").replace(/\/$/, "")}` : "";
+
+  const configuredBaseUrl = process.env.APP_BASE_URL?.trim() ?? "";
+  const appBaseUrl = (
+    vercelOrigin && (!configuredBaseUrl || configuredBaseUrl.includes("REPLACE_WITH_") || isLocalhostUrl(configuredBaseUrl))
+      ? vercelOrigin
+      : configuredBaseUrl || "http://localhost:3000"
+  ).replace(/\/$/, "");
+
+  const configuredRedirectUri = process.env.DISCORD_REDIRECT_URI?.trim() ?? "";
   const discordRedirectUri =
-    process.env.DISCORD_REDIRECT_URI?.trim() ||
-    `${(process.env.APP_BASE_URL || "http://localhost:3000").replace(/\/$/, "")}/api/auth/callback`;
+    vercelOrigin && (!configuredRedirectUri || configuredRedirectUri.includes("REPLACE_WITH_") || isLocalhostUrl(configuredRedirectUri))
+      ? `${appBaseUrl}/api/auth/callback`
+      : configuredRedirectUri || `${appBaseUrl}/api/auth/callback`;
+
   const discordInviteUrl =
     process.env.DISCORD_INVITE_URL?.trim() ||
     process.env.NEXT_PUBLIC_DISCORD_INVITE_URL?.trim() ||
@@ -37,7 +58,6 @@ export function getServerEnv() {
   const firebaseServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT?.trim() ?? "";
   const firebaseServiceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH?.trim() ?? "";
   const sessionSecret = process.env.SESSION_SECRET?.trim() ?? "";
-  const appBaseUrl = (process.env.APP_BASE_URL?.trim() || "http://localhost:3000").replace(/\/$/, "");
   const requireGuildMembership = (process.env.REQUIRE_GUILD_MEMBERSHIP ?? "true").toLowerCase() !== "false";
   const allowBotRestart = (process.env.ALLOW_BOT_RESTART ?? "false").toLowerCase() === "true";
 
