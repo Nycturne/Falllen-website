@@ -4,6 +4,7 @@ import { requireBotOwner } from "@/lib/auth";
 import { ok } from "@/lib/api-response";
 import { getEnvStatus } from "@/lib/env";
 import { COLLECTIONS, getDb } from "@/lib/firebase-admin";
+import { normalizeModerationDoc, normalizeRecruitmentDoc } from "@/lib/normalize";
 
 export async function GET(req: NextRequest) {
   const auth = requireBotOwner(req);
@@ -31,8 +32,8 @@ export async function GET(req: NextRequest) {
     membersCount,
     matchesCount,
     annCount,
-    modCount,
-    recCount,
+    modSnap,
+    recSnap,
     cmdPendingCount,
     botSnap,
     recentCmdSnap,
@@ -40,12 +41,19 @@ export async function GET(req: NextRequest) {
     db.collection(COLLECTIONS.members).count().get(),
     db.collection(COLLECTIONS.matches).count().get(),
     db.collection(COLLECTIONS.announcements).count().get(),
-    db.collection(COLLECTIONS.moderation).count().get(),
-    db.collection(COLLECTIONS.recruitment).where("status", "==", "pending").count().get(),
+    db.collection(COLLECTIONS.moderation).limit(500).get(),
+    db.collection(COLLECTIONS.recruitment).limit(500).get(),
     db.collection(COLLECTIONS.systemCommands).where("status", "==", "pending").count().get(),
     db.collection(COLLECTIONS.botStatus).doc("runtime").get(),
     db.collection(COLLECTIONS.systemCommands).orderBy("createdAt", "desc").limit(10).get(),
   ]);
+
+  const realModCount = modSnap.docs.filter(
+    (d) => normalizeModerationDoc(d.id, d.data() as Record<string, unknown>) !== null,
+  ).length;
+  const realPendingRecCount = recSnap.docs
+    .map((d) => normalizeRecruitmentDoc(d.id, d.data() as Record<string, unknown>))
+    .filter((r) => r !== null && r.status === "pending").length;
 
   return ok({
     envStatus,
@@ -53,8 +61,8 @@ export async function GET(req: NextRequest) {
       members: membersCount.data().count,
       matches: matchesCount.data().count,
       announcements: annCount.data().count,
-      moderation: modCount.data().count,
-      pendingRecruitment: recCount.data().count,
+      moderation: realModCount,
+      pendingRecruitment: realPendingRecCount,
       pendingCommands: cmdPendingCount.data().count,
     },
     botStatus: botSnap.exists ? (botSnap.data() as BotStatusRecord) : null,

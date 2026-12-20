@@ -5,6 +5,7 @@ import { fail, ok } from "@/lib/api-response";
 import { verifyCsrfOrigin } from "@/lib/csrf";
 import { COLLECTIONS, getDb } from "@/lib/firebase-admin";
 import { getDefaultRanks } from "@/lib/defaults";
+import { getBotRecruitmentLockDocId, normalizeRecruitmentDoc } from "@/lib/normalize";
 import { reviewRecruitmentSchema } from "@/lib/validation";
 import { writeActivityEvent, writeAdminLog } from "@/lib/audit";
 
@@ -15,8 +16,12 @@ export async function GET(req: NextRequest) {
   const db = getDb();
   if (!db) return ok([]);
 
-  const snap = await db.collection(COLLECTIONS.recruitment).orderBy("submittedAt", "desc").limit(200).get();
-  return ok(snap.docs.map((d) => d.data() as RecruitmentRecord));
+  const snap = await db.collection(COLLECTIONS.recruitment).limit(300).get();
+  const items = snap.docs
+    .map((d) => normalizeRecruitmentDoc(d.id, d.data() as Record<string, unknown>))
+    .filter((x): x is RecruitmentRecord => x !== null)
+    .sort((a, b) => Date.parse(b.submittedAt) - Date.parse(a.submittedAt));
+  return ok(items);
 }
 
 export async function PATCH(req: NextRequest) {
@@ -43,9 +48,17 @@ export async function PATCH(req: NextRequest) {
   const snap = await ref.get();
   if (!snap.exists) return fail("Application not found.", 404);
 
-  const app = snap.data() as RecruitmentRecord;
+  const rawApp = snap.data() as Record<string, unknown>;
+  const app = normalizeRecruitmentDoc(snap.id, rawApp);
+  if (!app) return fail("Application not found.", 404);
   const now = new Date().toISOString();
   const isApproved = parsed.data.status === "approved";
+  const botStatus =
+    parsed.data.status === "approved"
+      ? "accepted"
+      : parsed.data.status === "rejected"
+        ? "rejected"
+        : "pending";
 
   const updatedApp: RecruitmentRecord = {
     ...app,
@@ -55,7 +68,33 @@ export async function PATCH(req: NextRequest) {
     reviewedAt: parsed.data.status === "pending" ? null : now,
   };
 
-  await ref.set(updatedApp, { merge: true });
+  await ref.set(
+    {
+      applicationId: updatedApp.applicationId,
+      applicantDiscordId: updatedApp.applicantDiscordId,
+      applicantUsername: updatedApp.applicantUsername,
+      status: typeof rawApp.guild_id === "string" ? botStatus : updatedApp.status,
+      reviewNote: updatedApp.reviewNote,
+      reviewerDiscordId: updatedApp.reviewerDiscordId,
+      reviewedAt: updatedApp.reviewedAt,
+      submittedAt: updatedApp.submittedAt,
+      ...(typeof rawApp.guild_id === "string"
+        ? {
+            reviewer_id: updatedApp.reviewerDiscordId,
+            review_note: updatedApp.reviewNote,
+            review_date: updatedApp.reviewedAt,
+            updated_at: now,
+          }
+        : {}),
+    },
+    { merge: true },
+  );
+
+  // Release Discord bot pending-lock so reviewed applicants stay in sync across Discord & web.
+  const lockDocId = getBotRecruitmentLockDocId(rawApp, app.applicantDiscordId);
+  if (lockDocId && parsed.data.status !== "pending") {
+    await db.collection(COLLECTIONS.recruitment).doc(lockDocId).delete().catch(() => undefined);
+  }
 
   // MANUAL ROLE POLICY: Website roster update only — NEVER assigns/removes Discord roles!
   // Non-Bot-Owner leadership cannot grant staff titles (position <= 6) via approval.

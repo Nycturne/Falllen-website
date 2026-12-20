@@ -5,6 +5,7 @@ import { getServerSession } from "@/lib/auth";
 import { canAccessAdmin, canManageAnnouncementsAndRecruitment } from "@/lib/permissions";
 import { COLLECTIONS, getDb } from "@/lib/firebase-admin";
 import { getDefaultRanks } from "@/lib/defaults";
+import { normalizeRecruitmentDoc } from "@/lib/normalize";
 import { PageHero, Panel } from "@/components/ui/Primitives";
 import { LeadershipRecruitmentClient } from "@/components/members/LeadershipRecruitmentClient";
 
@@ -41,10 +42,13 @@ export default async function RecruitmentReviewPage() {
 
   if (db) {
     const [appSnap, rSnap] = await Promise.all([
-      db.collection(COLLECTIONS.recruitment).orderBy("submittedAt", "desc").limit(200).get(),
+      db.collection(COLLECTIONS.recruitment).limit(300).get(),
       db.collection(COLLECTIONS.ranks).orderBy("position", "asc").get(),
     ]);
-    applications = appSnap.docs.map((d) => d.data() as RecruitmentRecord);
+    applications = appSnap.docs
+      .map((d) => normalizeRecruitmentDoc(d.id, d.data() as Record<string, unknown>))
+      .filter((x): x is RecruitmentRecord => x !== null)
+      .sort((a, b) => Date.parse(b.submittedAt) - Date.parse(a.submittedAt));
     if (!rSnap.empty) ranks = rSnap.docs.map((d) => d.data() as ClanRank);
   }
 
