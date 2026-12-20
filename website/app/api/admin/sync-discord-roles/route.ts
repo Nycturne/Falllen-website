@@ -122,6 +122,7 @@ export async function POST(req: NextRequest) {
           discordRoleIds: roleIds,
           rankId: chosen.rankId,
           rankName: chosen.name,
+          clan_rank: chosen.name,
           rankColor: chosen.color,
           rankPosition: chosen.position,
           isActive: true,
@@ -165,7 +166,7 @@ export async function POST(req: NextRequest) {
         lastActiveAt: now,
         updatedAt: now,
       };
-      batch.set(memberRef, fresh);
+      batch.set(memberRef, { ...fresh, clan_rank: chosen.name }, { merge: true });
     }
     opCount++;
     synced++;
@@ -181,6 +182,7 @@ export async function POST(req: NextRequest) {
           avatarUrl,
           rankId: chosen.rankId,
           rankName: chosen.name,
+          clan_rank: chosen.name,
           rankColor: chosen.color,
           rankPosition: chosen.position,
           roleSummary: "View-Only Website Access",

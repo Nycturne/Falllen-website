@@ -100,7 +100,13 @@ export async function PATCH(
     updatedAt: now,
   };
 
-  await ref.set(updated);
+  await ref.set(
+    {
+      ...updated,
+      clan_rank: updated.rankName,
+    },
+    { merge: true },
+  );
 
   // Keep `staff` collection synchronized when rank enters or leaves staff tier
   if (rankPatch.rankId) {
