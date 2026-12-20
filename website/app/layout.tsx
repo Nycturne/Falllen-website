@@ -48,9 +48,6 @@ export default async function RootLayout({
     >
       <head>
         <link rel="preload" as="image" href="/assets/cinematic/scene1-blood-moon.jpg" />
-        <link rel="preload" as="image" href="/assets/cinematic/scene2-samurai-silhouette.jpg" />
-        <link rel="preload" as="image" href="/assets/cinematic/scene3-katana-draw.jpg" />
-        <link rel="preload" as="image" href="/assets/cinematic/scene4-slash-burst.jpg" />
       </head>
       <body className="font-sans antialiased fallen-backdrop text-zinc-100 selection:bg-crimson/40 selection:text-white">
         <CinematicIntro />

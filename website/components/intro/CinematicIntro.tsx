@@ -1,541 +1,553 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import gsap from "gsap";
+import * as THREE from "three";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { Volume2, VolumeX } from "lucide-react";
 import { FallenCrest } from "@/components/ui/Primitives";
+import { createGothicEnvironment } from "./angel/gothicEnvironment";
+import { createFallenAngel } from "./angel/fallenAngel";
+import { CinematicAudio } from "./angel/audio";
+import {
+  POST_FX_FRAGMENT,
+  POST_FX_VERTEX,
+  SHOCKWAVE_FRAGMENT,
+  SHOCKWAVE_VERTEX,
+  WING_SLASH_FRAGMENT,
+  WING_SLASH_VERTEX,
+} from "./angel/shaders";
 
-const INTRO_STORAGE_KEY = "fallen_intro_seen_v4";
+const INTRO_STORAGE_KEY = "fallen_intro_seen_v5";
 
-const SCENES = [
-  "/assets/cinematic/scene1-blood-moon.jpg",
-  "/assets/cinematic/scene2-samurai-silhouette.jpg",
-  "/assets/cinematic/scene3-katana-draw.jpg",
-  "/assets/cinematic/scene4-slash-burst.jpg",
-] as const;
-
-interface MapleLeaf {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  angle: number;
-  spin: number;
-  phase: number;
-  depth: number;
-  alpha: number;
-}
-
-interface Spark {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  alpha: number;
-  decay: number;
-  color: string;
-}
-
-interface FogPuff {
-  x: number;
-  y: number;
-  radius: number;
-  speed: number;
-  alpha: number;
-  color: string;
-}
-
-function drawMapleLeaf(
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  alpha: number,
-) {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = "#c8102e";
-  ctx.shadowColor = "rgba(220,20,60,0.6)";
-  ctx.shadowBlur = 6;
-  ctx.beginPath();
-  ctx.moveTo(0, -size);
-  ctx.lineTo(size * 0.25, -size * 0.35);
-  ctx.lineTo(size * 0.9, -size * 0.45);
-  ctx.lineTo(size * 0.45, 0);
-  ctx.lineTo(size * 0.72, size * 0.55);
-  ctx.lineTo(size * 0.12, size * 0.32);
-  ctx.lineTo(0, size * 0.92);
-  ctx.lineTo(-size * 0.12, size * 0.32);
-  ctx.lineTo(-size * 0.72, size * 0.55);
-  ctx.lineTo(-size * 0.45, 0);
-  ctx.lineTo(-size * 0.9, -size * 0.45);
-  ctx.lineTo(-size * 0.25, -size * 0.35);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
-export function CinematicIntro({
-  alwaysAllowReplay = true,
-}: {
-  alwaysAllowReplay?: boolean;
-}) {
+export function CinematicIntro() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [chapter, setChapter] = useState("I — THE BLOOD MOON");
+  const [videoFallback, setVideoFallback] = useState(false);
+  const [brandShown, setBrandShown] = useState(false);
 
-  const overlayRef = useRef<HTMLDivElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const scene1Ref = useRef<HTMLImageElement | null>(null);
-  const scene2Ref = useRef<HTMLImageElement | null>(null);
-  const scene3Ref = useRef<HTMLImageElement | null>(null);
-  const scene4Ref = useRef<HTMLImageElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const glintRef = useRef<HTMLDivElement | null>(null);
-  const slashBeamRef = useRef<HTMLDivElement | null>(null);
-  const flashRef = useRef<HTMLDivElement | null>(null);
-  const topCurtainRef = useRef<HTMLDivElement | null>(null);
-  const bottomCurtainRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const brandRef = useRef<HTMLDivElement | null>(null);
-  const taglineRef = useRef<HTMLParagraphElement | null>(null);
-
-  const timelineRef = useRef<gsap.core.Timeline | null>(null);
-  const sparksRef = useRef<Spark[]>([]);
-  const windBoostRef = useRef(1);
-  const finishedRef = useRef(false);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const tlRef = useRef<gsap.core.Timeline | null>(null);
+  const audioRef = useRef<CinematicAudio | null>(null);
+  const hasPlayedRef = useRef(false);
 
   const finishIntro = useCallback(() => {
-    if (finishedRef.current) return;
-    finishedRef.current = true;
     try {
       sessionStorage.setItem(INTRO_STORAGE_KEY, "1");
     } catch {
-      // Ignore storage access errors in strict privacy browsers
+      // Ignore storage denial.
     }
-    timelineRef.current?.kill();
-    timelineRef.current = null;
+    if (tlRef.current) {
+      tlRef.current.kill();
+      tlRef.current = null;
+    }
+    audioRef.current?.fadeOutAndDispose();
+    audioRef.current = null;
     setVisible(false);
+    setBrandShown(false);
+    document.body.style.overflow = "";
   }, []);
 
-  const skipIntro = useCallback(() => {
-    timelineRef.current?.kill();
-    if (!overlayRef.current) {
-      finishIntro();
+  const toggleMute = useCallback(() => {
+    setMuted((prev) => {
+      const next = !prev;
+      audioRef.current?.setMuted(next);
+      return next;
+    });
+  }, []);
+
+  // Show once per browser session on the public landing page ("/").
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (pathname !== "/") return;
+
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) {
+      try {
+        sessionStorage.setItem(INTRO_STORAGE_KEY, "1");
+      } catch {
+        // ignore
+      }
       return;
     }
-    gsap.to(overlayRef.current, {
-      opacity: 0,
-      duration: 0.35,
-      ease: "power2.out",
-      onComplete: finishIntro,
-    });
-  }, [finishIntro]);
 
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(INTRO_STORAGE_KEY) === "1";
+    } catch {
+      seen = false;
+    }
+
+    if (!seen && !hasPlayedRef.current) {
+      hasPlayedRef.current = true;
+      setVisible(true);
+    }
+  }, [pathname]);
+
+  // Listen for "Replay 3D Intro" event from landing page or settings.
   useEffect(() => {
-    // Preload all 4 paintings quietly in background
-    SCENES.forEach((src) => {
-      const img = new window.Image();
-      img.src = src;
-    });
-
-    const launch = (force = false) => {
-      const reduced =
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduced && !force) {
-        try {
-          sessionStorage.setItem(INTRO_STORAGE_KEY, "1");
-        } catch {
-          // ignore
-        }
-        return;
+    const handleReplay = () => {
+      try {
+        sessionStorage.removeItem(INTRO_STORAGE_KEY);
+      } catch {
+        // ignore
       }
-      if (!force) {
-        try {
-          if (sessionStorage.getItem(INTRO_STORAGE_KEY) === "1") {
-            return;
-          }
-        } catch {
-          // proceed
-        }
-      }
-      finishedRef.current = false;
-      sparksRef.current = [];
-      windBoostRef.current = 1;
+      hasPlayedRef.current = true;
+      setVideoFallback(false);
+      setBrandShown(false);
       setChapter("I — THE BLOOD MOON");
       setVisible(true);
     };
-
-    launch(false);
-
-    if (!alwaysAllowReplay) return;
-    const handleReplay = () => launch(true);
     window.addEventListener("fallen:replay-intro", handleReplay);
     return () => window.removeEventListener("fallen:replay-intro", handleReplay);
-  }, [alwaysAllowReplay]);
+  }, []);
 
-  // Live 60fps Canvas FX (drifting fog + tumbling crimson maple leaves + spark bursts)
+  // Main WebGL 3D scene + GSAP choreography
   useEffect(() => {
-    if (!visible) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!visible || !canvasHostRef.current) return;
 
+    document.body.style.overflow = "hidden";
+    const host = canvasHostRef.current;
     const isMobile = window.innerWidth < 768;
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isMobile,
+        alpha: false,
+        powerPreference: "high-performance",
+      });
+    } catch {
+      // Fallback to pre-rendered video if WebGL is unavailable on device
+      setVideoFallback(true);
+      return;
+    }
+
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    renderer.setSize(width, height);
+    renderer.setClearColor(0x030205, 1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    host.innerHTML = "";
+    host.appendChild(renderer.domElement);
+    renderer.domElement.style.display = "block";
+    renderer.domElement.style.width = "100vw";
+    renderer.domElement.style.height = "100vh";
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x090205, 0.028);
+
+    const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 140);
+    camera.position.set(0, 1.8, 17.5);
+    camera.lookAt(0, 1.4, -7);
+
+    // ── Dramatic Dark-Fantasy Lighting ──────────────────────────────────────
+    const ambient = new THREE.AmbientLight(0x280910, 0.85);
+    scene.add(ambient);
+
+    // Massive crimson backlight radiating from the blood moon
+    const moonBackLight = new THREE.PointLight(0xff182e, 14, 65, 1.2);
+    moonBackLight.position.set(0, 5.2, -18);
+    scene.add(moonBackLight);
+
+    // Cold silver-blue edge rim from ruined sky above
+    const topRimLight = new THREE.DirectionalLight(0x8899bb, 1.1);
+    topRimLight.position.set(0, 16, 4);
+    scene.add(topRimLight);
+
+    // Dynamic front-side crimson fill reacting to wing expansion & lightning
+    const crimsonFill = new THREE.PointLight(0xdc143c, 2.5, 40, 1.4);
+    crimsonFill.position.set(0, 1.8, 3.5);
+    scene.add(crimsonFill);
+
+    // ── Environment & Articulated Fallen Angel ──────────────────────────────
+    const env = createGothicEnvironment(isMobile);
+    scene.add(env.group);
+
+    const angel = createFallenAngel(isMobile);
+    scene.add(angel.root);
+    scene.add(angel.feathers);
+
+    // ── Expanding Crimson Energy Shockwave Ring (Scene 4 highlight) ─────────
+    const shockUniforms = {
+      uProgress: { value: 0 },
+      uIntensity: { value: 0 },
+      uTime: { value: 0 },
+    };
+    const shockMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(32, 32),
+      new THREE.ShaderMaterial({
+        vertexShader: SHOCKWAVE_VERTEX,
+        fragmentShader: SHOCKWAVE_FRAGMENT,
+        uniforms: shockUniforms,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    shockMesh.position.set(0, 1.8, -5.8);
+    scene.add(shockMesh);
+
+    // ── Wing Sweep Crimson Energy Slash (Scene 5 transition) ───────────────
+    const slashUniforms = {
+      uProgress: { value: 0 },
+      uOpacity: { value: 0 },
+    };
+    const slashMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(30, 18),
+      new THREE.ShaderMaterial({
+        vertexShader: WING_SLASH_VERTEX,
+        fragmentShader: WING_SLASH_FRAGMENT,
+        uniforms: slashUniforms,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    slashMesh.position.set(0, 1.6, 2.8);
+    scene.add(slashMesh);
+
+    // ── Post-Processing: Bloom + Chromatic Aberration + Distortion + Flash ──
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(width, height),
+      isMobile ? 0.55 : 0.78,
+      0.52,
+      0.28,
+    );
+    composer.addPass(bloomPass);
+
+    const postFxPass = new ShaderPass({
+      uniforms: {
+        tDiffuse: { value: null },
+        uChromatic: { value: 0.0015 },
+        uRedFlash: { value: 0 },
+        uDistortion: { value: 0 },
+        uVignette: { value: 0.62 },
+        uTime: { value: 0 },
+      },
+      vertexShader: POST_FX_VERTEX,
+      fragmentShader: POST_FX_FRAGMENT,
+    });
+    composer.addPass(postFxPass);
+
+    // Start subtle optional dark audio drone
+    const audio = new CinematicAudio();
+    audio.setMuted(muted);
+    audio.start();
+    audioRef.current = audio;
+
+    // Animated control state driven by GSAP master timeline
+    const state = {
+      moonOpacity: 0,
+      moonPulse: 0,
+      skyOpacity: 0,
+      angelVisibility: 0,
+      descentY: 9.2,
+      wingSpread: 0.14,
+      wingSweep: 0,
+      eyeGlow: 0,
+      auraIntensity: 0,
+      wind: 0.45,
+      flash: 0,
+      camZ: 17.5,
+      camY: 1.8,
+      camX: 0,
+      lookY: 1.6,
+      shake: 0,
+      chromatic: 0.0015,
+      redFlash: 0,
+      distortion: 0,
+      shockProgress: 0,
+      shockIntensity: 0,
+      slashProgress: 0,
+      slashOpacity: 0,
+      progress: 0,
+      overlayOpacity: 1,
+    };
+
+    const tl = gsap.timeline({
+      defaults: { ease: "power2.out" },
+      onComplete: finishIntro,
+    });
+    tlRef.current = tl;
+
+    // Progress bar spans full ~11.6s cinematic
+    tl.to(state, { progress: 1, duration: 11.4, ease: "none" }, 0);
+
+    // ── I. THE BLOOD MOON (0.0s → 1.9s) ─────────────────────────────────────
+    tl.call(() => setChapter("I — THE BLOOD MOON"), undefined, 0)
+      .to(state, { skyOpacity: 1, duration: 1.4, ease: "power2.inOut" }, 0.1)
+      .to(state, { moonOpacity: 1, duration: 1.7, ease: "power2.out" }, 0.25)
+      .to(state, { camZ: 15.2, camY: 2.1, duration: 1.9, ease: "power1.inOut" }, 0)
+      .call(() => env.triggerLightning(0.85), undefined, 1.35);
+
+    // ── II. THE DESCENT (1.9s → 4.5s) ───────────────────────────────────────
+    tl.call(() => setChapter("II — THE DESCENT"), undefined, 1.9)
+      .to(state, { angelVisibility: 1, duration: 0.5 }, 1.9)
+      .to(state, { descentY: 0.9, duration: 2.55, ease: "power2.out" }, 1.95)
+      .to(state, { wingSpread: 0.42, wind: 0.85, duration: 2.4, ease: "power1.inOut" }, 2.1)
+      .to(state, { eyeGlow: 1, auraIntensity: 0.45, duration: 1.1, ease: "power2.in" }, 3.1)
+      .to(state, { camZ: 11.8, camY: 1.7, lookY: 1.4, duration: 2.6, ease: "power1.inOut" }, 1.9)
+      .call(() => env.triggerLightning(1.05), undefined, 3.25);
+
+    // ── III. THE WING EXPANSION — MAIN HIGHLIGHT (4.5s → 7.0s) ──────────────
+    tl.call(() => {
+      setChapter("III — THE WING EXPANSION");
+      env.triggerLightning(1.3);
+      audio.triggerBassImpact(1.1);
+      angel.burstFeathers(0.65);
+    }, undefined, 4.5)
+      .to(state, { wingSpread: 1.16, wind: 1.45, auraIntensity: 1.0, duration: 1.55, ease: "power3.out" }, 4.5)
+      .to(state, { moonPulse: 1.0, flash: 0.9, duration: 0.28, ease: "power2.out" }, 4.65)
+      .to(state, { moonPulse: 0.25, flash: 0.15, duration: 1.6, ease: "power2.out" }, 4.95)
+      .to(state, { shockProgress: 1.0, shockIntensity: 1.0, duration: 1.75, ease: "power2.out" }, 4.65)
+      .to(state, { distortion: 0.028, chromatic: 0.0085, shake: 0.45, duration: 0.25 }, 4.65)
+      .to(state, { distortion: 0, chromatic: 0.0022, shake: 0.06, duration: 1.4, ease: "power3.out" }, 4.95)
+      .to(state, { camZ: 10.6, camY: 1.9, duration: 2.2, ease: "power2.out" }, 4.6);
+
+    // ── IV. THE WING SWEEP — CRIMSON ENERGY TEAR (7.0s → 8.6s) ──────────────
+    tl.call(() => {
+      setChapter("IV — THE WING SWEEP");
+      env.triggerLightning(1.5);
+      audio.triggerBassImpact(1.35);
+      angel.burstFeathers(1.45);
+    }, undefined, 7.0)
+      .to(state, { wingSweep: 1.0, wind: 2.1, duration: 0.72, ease: "power4.in" }, 7.0)
+      .to(state, { slashOpacity: 1, slashProgress: 1, duration: 0.62, ease: "power3.out" }, 7.22)
+      .to(state, { redFlash: 0.58, chromatic: 0.018, shake: 0.78, flash: 1.2, duration: 0.16, ease: "power2.out" }, 7.42)
+      .to(state, { redFlash: 0, chromatic: 0.002, shake: 0.0, flash: 0.22, slashOpacity: 0, duration: 0.85, ease: "power2.out" }, 7.6)
+      .to(state, { wingSweep: 0.18, wingSpread: 0.92, camZ: 13.6, camY: 2.2, duration: 1.1, ease: "power2.out" }, 7.7);
+
+    // ── V. METALLIC LOGO REVEAL (8.6s → 10.8s) ──────────────────────────────
+    tl.call(() => {
+      setChapter("V — THE FALLENS");
+      setBrandShown(true);
+    }, undefined, 8.55);
+
+    if (brandRef.current) {
+      tl.fromTo(
+        brandRef.current,
+        { opacity: 0, scale: 0.92, y: 12 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.85, ease: "power3.out" },
+        8.6,
+      );
+    }
+
+    // ── VI. DISSOLVE INTO PUBLIC LANDING PAGE (10.8s → 11.6s) ───────────────
+    tl.to(state, { overlayOpacity: 0, duration: 0.85, ease: "power2.inOut" }, 10.75);
+
+    // Render Loop
+    let rafId = 0;
+    const clock = new THREE.Clock();
+    let elapsed = 0;
+    let contextLost = false;
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      setVideoFallback(true);
+    };
+    renderer.domElement.addEventListener("webglcontextlost", onContextLost);
 
     const onResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
     };
     window.addEventListener("resize", onResize);
 
-    const leafCount = isMobile ? 42 : 90;
-    const leaves: MapleLeaf[] = Array.from({ length: leafCount }, () => {
-      const depth = 0.4 + Math.random() * 0.9;
-      return {
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (0.6 + Math.random() * 1.4) * depth,
-        vy: (0.55 + Math.random() * 1.15) * depth,
-        size: (4 + Math.random() * 8) * depth,
-        angle: Math.random() * Math.PI * 2,
-        spin: (Math.random() - 0.5) * 0.045,
-        phase: Math.random() * Math.PI * 2,
-        depth,
-        alpha: 0.35 + Math.random() * 0.5,
-      };
-    });
+    const tick = () => {
+      if (contextLost) return;
+      rafId = requestAnimationFrame(tick);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      elapsed += dt;
 
-    const fogPuffs: FogPuff[] = Array.from({ length: isMobile ? 6 : 11 }, (_, i) => ({
-      x: (i / (isMobile ? 6 : 11)) * width * 1.3,
-      y: height * (0.62 + Math.random() * 0.35),
-      radius: 220 + Math.random() * 240,
-      speed: 0.28 + Math.random() * 0.42,
-      alpha: 0.08 + Math.random() * 0.08,
-      color: i % 2 === 0 ? "120, 12, 26" : "24, 16, 22",
-    }));
+      // Update environment & moon shaders
+      env.moonUniforms.uOpacity.value = state.moonOpacity;
+      env.moonUniforms.uPulse.value = state.moonPulse;
+      env.coronaUniforms.uOpacity.value = state.moonOpacity;
+      env.coronaUniforms.uPulse.value = state.moonPulse + state.flash * 0.65;
+      env.skyUniforms.uOpacity.value = state.skyOpacity;
+      env.update(elapsed, dt);
 
-    let rafId = 0;
-    let tick = 0;
-    const draw = () => {
-      rafId = requestAnimationFrame(draw);
-      tick += 0.016;
-      const wind = windBoostRef.current;
-      ctx.clearRect(0, 0, width, height);
+      // Update Fallen Angel articulated wings & feathers
+      angel.setState({
+        visibility: state.angelVisibility,
+        descentY: state.descentY,
+        wingSpread: state.wingSpread,
+        wingSweep: state.wingSweep,
+        eyeGlow: state.eyeGlow,
+        auraIntensity: state.auraIntensity,
+        wind: state.wind,
+        flash: Math.max(state.flash, env.skyUniforms.uFlash.value * 0.7),
+      });
+      angel.update(elapsed, dt);
 
-      // 1. Volumetric Drifting Fog
-      for (const f of fogPuffs) {
-        f.x += f.speed * wind;
-        if (f.x - f.radius > width) {
-          f.x = -f.radius;
-        }
-        const grad = ctx.createRadialGradient(f.x, f.y, 10, f.x, f.y, f.radius);
-        grad.addColorStop(0, `rgba(${f.color}, ${f.alpha})`);
-        grad.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = grad;
-        ctx.fillRect(f.x - f.radius, f.y - f.radius, f.radius * 2, f.radius * 2);
+      // Update dynamic lights
+      moonBackLight.intensity = 10 + state.moonPulse * 14 + env.skyUniforms.uFlash.value * 16;
+      crimsonFill.intensity = 2.0 + state.flash * 10 + state.auraIntensity * 3.0;
+
+      // Update shockwave & wing-sweep slash planes
+      shockUniforms.uProgress.value = state.shockProgress;
+      shockUniforms.uIntensity.value = state.shockIntensity;
+      shockUniforms.uTime.value = elapsed;
+      slashUniforms.uProgress.value = state.slashProgress;
+      slashUniforms.uOpacity.value = state.slashOpacity;
+
+      // Subtle cinematic camera shake + breathing sway
+      const shakeX = (Math.random() - 0.5) * state.shake * 0.75;
+      const shakeY = (Math.random() - 0.5) * state.shake * 0.55;
+      camera.position.set(
+        state.camX + Math.sin(elapsed * 0.35) * 0.32 + shakeX,
+        state.camY + Math.cos(elapsed * 0.42) * 0.16 + shakeY,
+        state.camZ,
+      );
+      camera.lookAt(0, state.lookY, -7);
+
+      // Post-FX uniforms
+      postFxPass.uniforms.uChromatic.value = state.chromatic;
+      postFxPass.uniforms.uRedFlash.value = state.redFlash;
+      postFxPass.uniforms.uDistortion.value = state.distortion;
+      postFxPass.uniforms.uTime.value = elapsed;
+
+      if (rootRef.current) {
+        rootRef.current.style.opacity = String(state.overlayOpacity);
+      }
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${state.progress})`;
       }
 
-      // 2. Tumbling Crimson Maple Leaves
-      for (const l of leaves) {
-        l.x += (l.vx + Math.sin(tick * 1.4 + l.phase) * 0.65) * wind;
-        l.y += l.vy * (0.7 + 0.3 * wind);
-        l.angle += l.spin * wind;
-        if (l.x > width + 30) l.x = -30;
-        if (l.y > height + 30) {
-          l.y = -30;
-          l.x = Math.random() * width;
-        }
-        ctx.save();
-        ctx.translate(l.x, l.y);
-        ctx.rotate(l.angle);
-        drawMapleLeaf(ctx, l.size, l.alpha);
-        ctx.restore();
-      }
-
-      // 3. Explosive Horizontal Katana Sparks
-      const sparks = sparksRef.current;
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i];
-        s.x += s.vx;
-        s.y += s.vy;
-        s.vy += 0.14;
-        s.vx *= 0.985;
-        s.alpha -= s.decay;
-        if (s.alpha <= 0) {
-          sparks.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.globalAlpha = s.alpha;
-        ctx.fillStyle = s.color;
-        ctx.shadowColor = "#ff1e3c";
-        ctx.shadowBlur = 12;
-        ctx.beginPath();
-        ctx.ellipse(s.x, s.y, s.size * 2.2, s.size * 0.65, Math.atan2(s.vy, s.vx), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
+      composer.render();
     };
-    draw();
+    tick();
 
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", onResize);
-    };
-  }, [visible]);
-
-  // GSAP 5-Scene Continuous Cinema Choreography (~10.8s)
-  useEffect(() => {
-    if (!visible) return;
-
-    const triggerSlashSparks = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const palette = ["#ffffff", "#ffd6d9", "#ff2a4b", "#dc143c", "#ff7a33"];
-      const burst: Spark[] = [];
-      const count = w < 768 ? 75 : 155;
-      for (let i = 0; i < count; i++) {
-        const px = Math.random() * w;
-        const py = h * 0.5 + (Math.random() - 0.5) * 44;
-        const speed = 3 + Math.random() * 16;
-        const angle = (Math.random() - 0.5) * 0.85 + (Math.random() < 0.72 ? 0 : Math.PI);
-        burst.push({
-          x: px,
-          y: py,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - Math.random() * 2,
-          size: 1.5 + Math.random() * 3.8,
-          alpha: 0.95,
-          decay: 0.015 + Math.random() * 0.022,
-          color: palette[Math.floor(Math.random() * palette.length)],
-        });
-      }
-      sparksRef.current = burst;
-    };
-
-    const tl = gsap.timeline({ onComplete: finishIntro });
-    timelineRef.current = tl;
-
-    gsap.set([scene1Ref.current, scene2Ref.current, scene3Ref.current, scene4Ref.current], {
-      opacity: 0,
-      scale: 1.08,
-    });
-    gsap.set(slashBeamRef.current, { scaleX: 0, opacity: 0, transformOrigin: "0% 50%" });
-    gsap.set(glintRef.current, { opacity: 0, xPercent: -120 });
-
-    // ── SCENE 1: THE BLOOD MOON (0.0s → 2.6s) ───────────────────────────────
-    tl.to(scene1Ref.current, { opacity: 1, duration: 1.15, ease: "power2.out" }, 0.05)
-      .to(
-        scene1Ref.current,
-        { scale: 1.16, yPercent: -1.8, duration: 2.9, ease: "power1.inOut" },
-        0,
-      )
-
-      // ── SCENE 2: THE SAMURAI APPEARS (2.4s → 5.1s) ────────────────────────
-      .call(() => setChapter("II — THE WARRIOR"), undefined, 2.35)
-      .to(windBoostRef, { current: 1.85, duration: 1.8, ease: "power2.inOut" }, 2.4)
-      .to(scene2Ref.current, { opacity: 1, duration: 0.85, ease: "power2.inOut" }, 2.4)
-      .to(
-        scene2Ref.current,
-        { scale: 1.15, yPercent: -1.5, duration: 2.8, ease: "power1.inOut" },
-        2.4,
-      )
-      .to(scene1Ref.current, { opacity: 0, duration: 0.7 }, 2.6)
-
-      // ── SCENE 3: THE SWORD DRAW (4.9s → 7.4s) ─────────────────────────────
-      .call(() => setChapter("III — THE DRAW"), undefined, 4.85)
-      .to(windBoostRef, { current: 2.5, duration: 1.4, ease: "power2.in" }, 5.0)
-      .to(scene3Ref.current, { opacity: 1, duration: 0.65, ease: "power2.inOut" }, 4.9)
-      .fromTo(
-        scene3Ref.current,
-        { scale: 1.04, xPercent: -1.2 },
-        { scale: 1.16, xPercent: 1.4, duration: 2.6, ease: "power2.inOut" },
-        4.9,
-      )
-      .to(scene2Ref.current, { opacity: 0, duration: 0.55 }, 5.1)
-      // Specular metallic katana glint sweep
-      .to(glintRef.current, { opacity: 0.88, duration: 0.14 }, 5.65)
-      .to(glintRef.current, { xPercent: 130, duration: 0.9, ease: "power2.inOut" }, 5.65)
-      .to(glintRef.current, { opacity: 0, duration: 0.25 }, 6.35)
-
-      // ── SCENE 4: THE FINAL SLASH (7.25s → 8.4s) ───────────────────────────
-      .call(() => setChapter("IV — THE SLASH"), undefined, 7.2)
-      .to(windBoostRef, { current: 4.2, duration: 0.35, ease: "power4.in" }, 7.25)
-      .to(scene4Ref.current, { opacity: 1, duration: 0.12, ease: "power4.in" }, 7.28)
-      .fromTo(
-        scene4Ref.current,
-        { scale: 1.18 },
-        { scale: 1.02, duration: 0.65, ease: "power3.out" },
-        7.28,
-      )
-      .to(scene3Ref.current, { opacity: 0, duration: 0.18 }, 7.3)
-      // Full-screen blazing white-crimson horizontal slash cut
-      .to(slashBeamRef.current, { opacity: 1, duration: 0.04 }, 7.28)
-      .to(slashBeamRef.current, { scaleX: 1.06, duration: 0.22, ease: "power4.out" }, 7.28)
-      .call(triggerSlashSparks, undefined, 7.32)
-      // Red-white flash + sharp horizontal camera shake
-      .to(flashRef.current, { opacity: 0.78, duration: 0.06, ease: "power2.out" }, 7.32)
-      .to(stageRef.current, { x: -12, y: 6, duration: 0.04, ease: "none" }, 7.32)
-      .to(stageRef.current, { x: 11, y: -5, duration: 0.04, ease: "none" }, 7.36)
-      .to(stageRef.current, { x: -6, y: 3, duration: 0.04, ease: "none" }, 7.4)
-      .to(stageRef.current, { x: 0, y: 0, duration: 0.08, ease: "power2.out" }, 7.44)
-      .to(flashRef.current, { opacity: 0, duration: 0.42, ease: "power2.out" }, 7.38)
-      .to(slashBeamRef.current, { opacity: 0, duration: 0.4, ease: "power2.out" }, 7.62)
-      // Split darkness closing over slash to reveal FALLEN logo
-      .to([topCurtainRef.current, bottomCurtainRef.current], { opacity: 1, duration: 0.32, ease: "power2.in" }, 7.92)
-      .to(scene4Ref.current, { opacity: 0, duration: 0.35 }, 7.96)
-      .to(windBoostRef, { current: 1.0, duration: 1.0 }, 8.0)
-
-      // ── SCENE 5: THE FALLENS BRANDING (8.3s → 10.7s) ──────────────────────
-      .call(() => setChapter("V — THE FALLENS"), undefined, 8.25)
-      .fromTo(
-        brandRef.current,
-        { opacity: 0, scale: 0.88, y: 16 },
-        { opacity: 1, scale: 1, y: 0, duration: 0.75, ease: "power3.out" },
-        8.25,
-      )
-      .fromTo(
-        taglineRef.current,
-        { opacity: 0, letterSpacing: "0.62em" },
-        { opacity: 1, letterSpacing: "0.38em", duration: 0.75, ease: "power2.out" },
-        8.55,
-      )
-      // Smooth dissolve straight into Public Landing Page
-      .to(overlayRef.current, { opacity: 0, duration: 0.7, ease: "power2.inOut" }, 10.0);
-
-    return () => {
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
       tl.kill();
+      audio.fadeOutAndDispose();
+      env.dispose();
+      angel.dispose();
+      shockMesh.geometry.dispose();
+      (shockMesh.material as THREE.Material).dispose();
+      slashMesh.geometry.dispose();
+      (slashMesh.material as THREE.Material).dispose();
+      composer.dispose();
+      renderer.dispose();
+      document.body.style.overflow = "";
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, finishIntro]);
 
   if (!visible) return null;
 
   return (
     <div
-      ref={overlayRef}
+      ref={rootRef}
       role="dialog"
-      aria-modal="true"
-      aria-label="The Fallens Samurai Cinematic Introduction"
-      className="fixed inset-0 z-[100] h-screen w-screen overflow-hidden bg-black select-none"
+      aria-label="The Fallens — Fallen Angel 3D Cinematic Introduction"
+      className="fixed inset-0 z-[100] h-screen w-screen overflow-hidden bg-[#030205] select-none"
     >
-      {/* Full-viewport 100vw × 100vh edge-to-edge painted cinema stage (NO boxes, NO GIF) */}
-      <div ref={stageRef} className="absolute inset-0 h-full w-full overflow-hidden">
-        <img
-          ref={scene1Ref}
-          src={SCENES[0]}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-0 will-change-transform"
+      {/* Full-viewport 3D WebGL Canvas */}
+      {!videoFallback && (
+        <div ref={canvasHostRef} className="absolute inset-0 h-screen w-screen" />
+      )}
+
+      {/* Optional pre-rendered video fallback if WebGL fails */}
+      {videoFallback && (
+        <video
+          src="/assets/video/fallen-intro.mp4"
+          autoPlay
+          muted={muted}
+          playsInline
+          onEnded={finishIntro}
+          onError={finishIntro}
+          className="h-screen w-screen object-cover"
         />
-        <img
-          ref={scene2Ref}
-          src={SCENES[1]}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-0 will-change-transform"
-        />
-        <img
-          ref={scene3Ref}
-          src={SCENES[2]}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-0 will-change-transform"
-        />
-        <img
-          ref={scene4Ref}
-          src={SCENES[3]}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-0 will-change-transform"
-        />
+      )}
 
-        {/* Subtle metallic glint sweep across Scene 3 katana */}
-        <div
-          ref={glintRef}
-          className="pointer-events-none absolute inset-y-0 left-0 w-1/3 rotate-12 bg-gradient-to-r from-transparent via-white/35 to-transparent opacity-0 blur-xl"
-        />
-      </div>
-
-      {/* Live 60fps Canvas FX: Volumetric Fog, Crimson Maple Leaves, Slash Sparks */}
-      <canvas
-        ref={canvasRef}
-        className="pointer-events-none absolute inset-0 z-10 h-full w-full"
-      />
-
-      {/* Cinematic edge vignette */}
-      <div
-        className="pointer-events-none absolute inset-0 z-10"
-        style={{
-          background:
-            "radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.78) 100%)",
-        }}
-      />
-
-      {/* Blazing full-viewport horizontal katana slash beam (Scene 4) */}
-      <div
-        ref={slashBeamRef}
-        className="pointer-events-none absolute left-0 right-0 top-1/2 z-20 h-[6px] -translate-y-1/2 bg-gradient-to-r from-crimson via-white to-crimson opacity-0 shadow-[0_0_28px_#dc143c,0_0_72px_#ff1e42,0_0_120px_#ff6b6b]"
-      />
-
-      {/* Screen-split darkness backing for Scene 5 branding */}
-      <div
-        ref={topCurtainRef}
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-1/2 bg-gradient-to-b from-black via-black/95 to-[#180308]/92 opacity-0"
-      />
-      <div
-        ref={bottomCurtainRef}
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1/2 bg-gradient-to-t from-black via-black/95 to-[#180308]/92 opacity-0"
-      />
-
-      {/* Scene 5 — Metallic THE FALLENS Branding Reveal */}
+      {/* Scene 5 — Metallic Logo Reveal (angel stays visible behind branding) */}
       <div
         ref={brandRef}
-        className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center px-6 opacity-0"
+        className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-6 ${brandShown ? "" : "opacity-0"}`}
       >
         <div className="relative flex flex-col items-center text-center">
-          <div className="pointer-events-none absolute -inset-16 rounded-full bg-crimson/25 blur-[95px]" />
-          <FallenCrest className="relative mb-5 h-16 w-16 text-crimson drop-shadow-[0_0_26px_rgba(220,20,60,0.9)]" />
+          <div className="pointer-events-none absolute -inset-20 rounded-full bg-crimson/20 blur-[100px]" />
+          <FallenCrest className="relative mb-5 h-16 w-16 text-crimson drop-shadow-[0_0_28px_rgba(220,20,60,0.95)]" />
           <h1
             className="relative whitespace-nowrap font-display text-4xl font-extrabold tracking-[0.18em] text-transparent sm:text-7xl sm:tracking-[0.22em]"
             style={{
               backgroundImage:
-                "linear-gradient(180deg, #ffffff 0%, #e4e4e7 48%, #71717a 78%, #dc143c 100%)",
+                "linear-gradient(180deg, #ffffff 0%, #d4d4d8 44%, #71717a 76%, #dc143c 100%)",
               WebkitBackgroundClip: "text",
-              filter: "drop-shadow(0 0 32px rgba(220,20,60,0.58))",
+              filter: "drop-shadow(0 0 34px rgba(220,20,60,0.65))",
             }}
           >
             THE FALLENS
           </h1>
-          <div className="fallen-divider my-5 w-64 sm:w-96" />
-          <p
-            ref={taglineRef}
-            className="font-tactical text-sm font-semibold uppercase tracking-[0.38em] text-rose-200/90 opacity-0 sm:text-base"
-          >
-            One Clan. One Legacy.
+          <div className="mt-4 h-px w-48 bg-gradient-to-r from-transparent via-crimson to-transparent sm:w-72" />
+          <p className="mt-4 font-tactical text-xs font-semibold uppercase tracking-[0.42em] text-rose-100/90 sm:text-sm">
+            ONE CLAN. ONE LEGACY.
           </p>
         </div>
       </div>
 
-      {/* Red-white impact flash */}
-      <div
-        ref={flashRef}
-        className="pointer-events-none absolute inset-0 z-40 bg-gradient-to-r from-crimson via-white to-crimson opacity-0"
-      />
+      {/* Subtle Cinema Letterbox Vignette */}
+      <div className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(3,2,5,0.72)_100%)]" />
 
-      {/* Minimal Chapter Indicator */}
-      <div className="pointer-events-none fixed bottom-6 left-6 z-50 flex items-center gap-3">
-        <span className="h-1.5 w-1.5 rounded-full bg-crimson shadow-[0_0_8px_#dc143c]" />
-        <span className="font-tactical text-[11px] font-semibold uppercase tracking-[0.28em] text-zinc-200/85">
+      {/* Minimal HUD Controls */}
+      <div className="absolute left-5 top-5 z-30 flex items-center gap-2.5 sm:left-7 sm:top-6">
+        <span className="h-1.5 w-1.5 rounded-full bg-crimson shadow-[0_0_10px_#dc143c]" />
+        <span className="font-tactical text-[10px] font-semibold uppercase tracking-[0.28em] text-zinc-300/90 sm:text-xs">
           {chapter}
         </span>
       </div>
 
-      {/* Skip Intro Button */}
-      <button
-        type="button"
-        onClick={skipIntro}
-        className="fixed bottom-6 right-6 z-50 rounded-md border border-crimson/55 bg-black/70 px-4 py-2 font-tactical text-xs font-bold uppercase tracking-[0.22em] text-zinc-100 backdrop-blur-md transition hover:border-crimson hover:bg-crimson/25 hover:text-white focus:outline-none focus:ring-2 focus:ring-crimson"
-      >
-        Skip Intro
-      </button>
+      <div className="absolute right-5 top-5 z-30 flex items-center gap-2 sm:right-7 sm:top-6">
+        <button
+          type="button"
+          onClick={toggleMute}
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-black/45 text-zinc-200 backdrop-blur transition hover:border-crimson/60 hover:text-white"
+          aria-label={muted ? "Unmute cinematic audio" : "Mute cinematic audio"}
+        >
+          {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={finishIntro}
+          className="rounded-lg border border-white/15 bg-black/45 px-4 py-2 font-tactical text-xs font-bold uppercase tracking-[0.2em] text-zinc-100 backdrop-blur transition hover:border-crimson/70 hover:bg-crimson/20 hover:text-white"
+        >
+          Skip Intro
+        </button>
+      </div>
+
+      {/* Subtle bottom progress bar */}
+      <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-30 h-[2px] bg-white/10">
+        <div
+          ref={progressBarRef}
+          className="h-full origin-left bg-gradient-to-r from-crimson/40 via-crimson to-rose-300"
+          style={{ transform: "scaleX(0)" }}
+        />
+      </div>
     </div>
   );
 }
